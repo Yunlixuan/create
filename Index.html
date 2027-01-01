@@ -1,0 +1,979 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>NEXUS OS // 创世核心总站 V2.0</title>
+<style>
+  :root {
+    --bg-deep: #04070d;
+    --bg-panel: rgba(10, 16, 28, 0.72);
+    --cyan: #00f0ff;
+    --cyan-dim: rgba(0, 240, 255, 0.18);
+    --purple: #9d4edd;
+    --emerald: #00f5a0;
+    --amber: #ffb703;
+    --text-main: #e6f1ff;
+    --text-muted: #7a8fa6;
+    --font-mono: 'JetBrains Mono', 'Fira Code', 'Consolas', monospace;
+    --font-sans: 'Inter', -apple-system, BlinkMacSystemFont, 'PingFang SC', 'Microsoft YaHei', sans-serif;
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    background-color: var(--bg-deep);
+    color: var(--text-main);
+    font-family: var(--font-sans);
+    min-height: 100vh;
+    overflow-x: hidden;
+    position: relative;
+  }
+
+  /* ====== 多层动态背景 ====== */
+  #bg-canvas {
+    position: fixed;
+    inset: 0;
+    z-index: 0;
+    pointer-events: none;
+  }
+
+  .ambient-glow {
+    position: fixed;
+    inset: 0;
+    z-index: 0;
+    pointer-events: none;
+    background:
+      radial-gradient(circle at 18% 28%, rgba(0, 240, 255, 0.12) 0%, transparent 45%),
+      radial-gradient(circle at 82% 22%, rgba(157, 78, 221, 0.12) 0%, transparent 42%),
+      radial-gradient(circle at 60% 85%, rgba(0, 245, 160, 0.08) 0%, transparent 45%);
+    animation: pulseAmbient 10s ease-in-out infinite alternate;
+  }
+
+  @keyframes pulseAmbient {
+    0% { opacity: 0.7; transform: scale(1); }
+    100% { opacity: 1; transform: scale(1.06); }
+  }
+
+  .scanlines {
+    position: fixed;
+    inset: 0;
+    z-index: 1;
+    pointer-events: none;
+    background: repeating-linear-gradient(
+      to bottom,
+      transparent 0px,
+      transparent 3px,
+      rgba(0, 240, 255, 0.015) 4px
+    );
+  }
+
+  .radar-sweep {
+    position: fixed;
+    top: 50%;
+    left: 50%;
+    width: 140vmax;
+    height: 140vmax;
+    transform: translate(-50%, -50%);
+    z-index: 0;
+    pointer-events: none;
+    background: conic-gradient(
+      from 0deg,
+      transparent 0deg,
+      transparent 320deg,
+      rgba(0, 240, 255, 0.04) 360deg
+    );
+    animation: spinRadar 18s linear infinite;
+  }
+
+  @keyframes spinRadar {
+    from { transform: translate(-50%, -50%) rotate(0deg); }
+    to { transform: translate(-50%, -50%) rotate(360deg); }
+  }
+
+  /* ====== 主容器 ====== */
+  .app-shell {
+    position: relative;
+    z-index: 2;
+    max-width: 1440px;
+    margin: 0 auto;
+    padding: 20px 28px 40px;
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+    gap: 20px;
+  }
+
+  /* ====== 顶部导航栏 ====== */
+  .topbar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 14px 22px;
+    background: rgba(8, 14, 24, 0.78);
+    backdrop-filter: blur(16px);
+    border: 1px solid rgba(0, 240, 255, 0.22);
+    border-radius: 12px;
+    box-shadow: 0 0 28px rgba(0, 240, 255, 0.06);
+  }
+
+  .brand {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+  }
+
+  .brand-logo {
+    width: 36px;
+    height: 36px;
+    position: relative;
+    display: grid;
+    place-items: center;
+  }
+
+  .brand-logo::before, .brand-logo::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    border: 1.5px solid var(--cyan);
+    border-radius: 6px;
+    animation: spinLogo 8s linear infinite;
+  }
+
+  .brand-logo::after {
+    inset: 6px;
+    border-color: var(--purple);
+    animation-direction: reverse;
+    animation-duration: 5s;
+  }
+
+  @keyframes spinLogo {
+    to { transform: rotate(360deg); }
+  }
+
+  .brand-title {
+    font-size: 1.15rem;
+    font-weight: 700;
+    letter-spacing: 2px;
+    background: linear-gradient(90deg, #fff, var(--cyan));
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+  }
+
+  .brand-sub {
+    font-family: var(--font-mono);
+    font-size: 0.72rem;
+    color: var(--text-muted);
+    letter-spacing: 1.5px;
+  }
+
+  .status-group {
+    display: flex;
+    align-items: center;
+    gap: 18px;
+    font-family: var(--font-mono);
+    font-size: 0.78rem;
+  }
+
+  .status-pill {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 5px 12px;
+    border-radius: 99px;
+    background: rgba(0, 245, 160, 0.08);
+    border: 1px solid rgba(0, 245, 160, 0.3);
+    color: var(--emerald);
+  }
+
+  .dot-pulse {
+    width: 7px;
+    height: 7px;
+    border-radius: 50%;
+    background: var(--emerald);
+    box-shadow: 0 0 8px var(--emerald);
+    animation: blink 1.6s infinite;
+  }
+
+  @keyframes blink {
+    0%, 100% { opacity: 1; transform: scale(1); }
+    50% { opacity: 0.4; transform: scale(0.8); }
+  }
+
+  .cmd-btn {
+    padding: 6px 14px;
+    background: rgba(0, 240, 255, 0.08);
+    border: 1px solid rgba(0, 240, 255, 0.35);
+    color: var(--cyan);
+    font-family: var(--font-mono);
+    font-size: 0.76rem;
+    border-radius: 6px;
+    cursor: pointer;
+    transition: all 0.25s;
+  }
+
+  .cmd-btn:hover {
+    background: rgba(0, 240, 255, 0.2);
+    box-shadow: 0 0 16px rgba(0, 240, 255, 0.35);
+  }
+
+  /* ====== 非对称 Bento 布局网格 ====== */
+  .bento-grid {
+    flex: 1;
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    grid-auto-rows: minmax(195px, auto);
+    gap: 20px;
+  }
+
+  /* 核心部署区：占据左侧 2列 x 2行，绝对主位 */
+  .zone-hero {
+    grid-column: span 2;
+    grid-row: span 2;
+  }
+
+  /* 工具工作区：占据右上 2列 x 1行 */
+  .zone-wide {
+    grid-column: span 2;
+    grid-row: span 1;
+  }
+
+  /* 预留槽位：占据右下 1列 x 1行 */
+  .zone-normal {
+    grid-column: span 1;
+    grid-row: span 1;
+  }
+
+  /* 底部横幅预留槽 */
+  .zone-strip {
+    grid-column: span 4;
+    grid-row: span 1;
+    min-height: 110px !important;
+  }
+
+  /* ====== 精密流光卡片 ====== */
+  .zone-card {
+    position: relative;
+    border-radius: 16px;
+    padding: 2px; /* 边框流光厚度 */
+    cursor: pointer;
+    overflow: hidden;
+    transition: transform 0.25s cubic-bezier(0.2, 0.8, 0.2, 1), box-shadow 0.3s ease;
+    transform-style: preserve-3d;
+    background: rgba(255, 255, 255, 0.06);
+  }
+
+  /* 旋转流光边框层 */
+  .zone-card::before {
+    content: '';
+    position: absolute;
+    inset: -60%;
+    background: conic-gradient(
+      from 0deg,
+      transparent 0deg,
+      transparent 240deg,
+      var(--accent, var(--cyan)) 310deg,
+      #fff 350deg,
+      transparent 360deg
+    );
+    animation: borderRotate var(--border-speed, 7s) linear infinite;
+    opacity: 0.45;
+    transition: opacity 0.3s;
+  }
+
+  .zone-card:hover::before {
+    opacity: 1;
+    animation-duration: 2.8s;
+  }
+
+  @keyframes borderRotate {
+    to { transform: rotate(360deg); }
+  }
+
+  .zone-inner {
+    position: relative;
+    height: 100%;
+    border-radius: 14px;
+    background: linear-gradient(155deg, rgba(12, 20, 36, 0.92), rgba(6, 10, 18, 0.96));
+    padding: 22px;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    overflow: hidden;
+  }
+
+  /* 鼠标聚光灯跟随层 */
+  .spotlight {
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    background: radial-gradient(
+      380px circle at var(--mx, 50%) var(--my, 50%),
+      rgba(0, 240, 255, 0.14),
+      transparent 55%
+    );
+    opacity: 0;
+    transition: opacity 0.3s;
+  }
+
+  .zone-card:hover .spotlight { opacity: 1; }
+
+  /* 四角精密激光瞄准刻度 */
+  .corner {
+    position: absolute;
+    width: 14px;
+    height: 14px;
+    border-color: var(--accent, var(--cyan));
+    border-style: solid;
+    pointer-events: none;
+    opacity: 0.55;
+    transition: all 0.25s;
+  }
+  .zone-card:hover .corner { opacity: 1; width: 20px; height: 20px; }
+  .corner.tl { top: 8px; left: 8px; border-width: 2px 0 0 2px; }
+  .corner.tr { top: 8px; right: 8px; border-width: 2px 2px 0 0; }
+  .corner.bl { bottom: 8px; left: 8px; border-width: 0 0 2px 2px; }
+  .corner.br { bottom: 8px; right: 8px; border-width: 0 2px 2px 0; }
+
+  /* 卡片头部 */
+  .card-head {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    position: relative;
+    z-index: 2;
+  }
+
+  .zone-badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    font-family: var(--font-mono);
+    font-size: 0.7rem;
+    letter-spacing: 1px;
+    padding: 4px 10px;
+    border-radius: 4px;
+    background: rgba(255, 255, 255, 0.05);
+    border: 1px solid rgba(255, 255, 255, 0.14);
+    color: var(--accent, var(--cyan));
+  }
+
+  .zone-id {
+    font-family: var(--font-mono);
+    font-size: 0.72rem;
+    color: var(--text-muted);
+    letter-spacing: 1px;
+  }
+
+  .card-title {
+    font-size: 1.45rem;
+    font-weight: 700;
+    margin-top: 10px;
+    letter-spacing: 0.5px;
+    position: relative;
+    z-index: 2;
+  }
+
+  .zone-hero .card-title { font-size: 2rem; }
+
+  .card-desc {
+    color: var(--text-muted);
+    font-size: 0.86rem;
+    line-height: 1.55;
+    margin-top: 8px;
+    max-width: 90%;
+    position: relative;
+    z-index: 2;
+  }
+
+  /* ====== 3D 旋转线框动态舞台 ====== */
+  .stage-3d {
+    position: relative;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    perspective: 750px;
+    pointer-events: none;
+    z-index: 1;
+  }
+
+  .hero-stage {
+    height: 220px;
+    margin: 10px 0;
+  }
+
+  /* 3D 立方体矩阵（核心部署区） */
+  .cube-scene {
+    width: 112px;
+    height: 112px;
+    position: relative;
+    transform-style: preserve-3d;
+    animation: rotateCube 12s linear infinite;
+  }
+
+  .zone-hero:hover .cube-scene {
+    animation-duration: 5s;
+  }
+
+  @keyframes rotateCube {
+    0%   { transform: rotateX(-24deg) rotateY(0deg); }
+    100% { transform: rotateX(-24deg) rotateY(360deg); }
+  }
+
+  .cube-face {
+    position: absolute;
+    width: 112px;
+    height: 112px;
+    border: 1.5px solid rgba(0, 240, 255, 0.7);
+    background: rgba(0, 240, 255, 0.06);
+    box-shadow: inset 0 0 22px rgba(0, 240, 255, 0.25);
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    grid-template-rows: repeat(3, 1fr);
+  }
+
+  .cube-face span {
+    border: 0.5px solid rgba(0, 240, 255, 0.2);
+  }
+
+  .cube-face.front  { transform: translateZ(56px); }
+  .cube-face.back   { transform: rotateY(180deg) translateZ(56px); }
+  .cube-face.right  { transform: rotateY(90deg) translateZ(56px); }
+  .cube-face.left   { transform: rotateY(-90deg) translateZ(56px); }
+  .cube-face.top    { transform: rotateX(90deg) translateZ(56px); }
+  .cube-face.bottom { transform: rotateX(-90deg) translateZ(56px); }
+
+  /* 内部悬浮核 */
+  .inner-cube {
+    position: absolute;
+    top: 32px;
+    left: 32px;
+    width: 48px;
+    height: 48px;
+    transform-style: preserve-3d;
+    animation: rotateCube 6s linear infinite reverse;
+  }
+  .inner-cube div {
+    position: absolute;
+    width: 48px;
+    height: 48px;
+    border: 1.5px solid rgba(157, 78, 221, 0.9);
+    background: rgba(157, 78, 221, 0.22);
+    box-shadow: 0 0 18px rgba(157, 78, 221, 0.5);
+  }
+  .inner-cube .f { transform: translateZ(24px); }
+  .inner-cube .b { transform: rotateY(180deg) translateZ(24px); }
+  .inner-cube .r { transform: rotateY(90deg) translateZ(24px); }
+  .inner-cube .l { transform: rotateY(-90deg) translateZ(24px); }
+  .inner-cube .t { transform: rotateX(90deg) translateZ(24px); }
+  .inner-cube .bt { transform: rotateX(-90deg) translateZ(24px); }
+
+  /* 超平坦世界网格底座 */
+  .holo-floor {
+    position: absolute;
+    bottom: 6px;
+    width: 260px;
+    height: 100px;
+    background:
+      linear-gradient(rgba(0, 240, 255, 0.28) 1px, transparent 1px),
+      linear-gradient(90deg, rgba(0, 240, 255, 0.28) 1px, transparent 1px);
+    background-size: 24px 24px;
+    transform: rotateX(72deg);
+    mask-image: radial-gradient(circle, black 35%, transparent 78%);
+    -webkit-mask-image: radial-gradient(circle, black 35%, transparent 78%);
+    animation: scrollGrid 4s linear infinite;
+  }
+
+  @keyframes scrollGrid {
+    from { background-position: 0 0; }
+    to   { background-position: 0 24px; }
+  }
+
+  /* 3D 轨道环与悬浮节点（工作区 & 预留区） */
+  .orbit-widget {
+    position: absolute;
+    right: 22px;
+    top: 50%;
+    transform: translateY(-50%);
+    width: 110px;
+    height: 110px;
+    perspective: 500px;
+    pointer-events: none;
+  }
+
+  .orbit-ring {
+    position: absolute;
+    inset: 0;
+    border-radius: 50%;
+    border: 1.5px dashed var(--accent, var(--purple));
+    transform-style: preserve-3d;
+    animation: spinOrbit1 8s linear infinite;
+    box-shadow: 0 0 12px rgba(157, 78, 221, 0.25);
+  }
+
+  .orbit-ring.r2 {
+    inset: 14px;
+    border-style: solid;
+    border-color: rgba(0, 240, 255, 0.55);
+    animation: spinOrbit2 5s linear infinite;
+  }
+
+  .orbit-core {
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    width: 24px;
+    height: 24px;
+    margin: -12px 0 0 -12px;
+    background: var(--accent, var(--purple));
+    opacity: 0.85;
+    transform: rotate(45deg);
+    box-shadow: 0 0 22px var(--accent, var(--purple));
+    animation: spinCore 4s linear infinite;
+  }
+
+  @keyframes spinOrbit1 {
+    from { transform: rotateX(65deg) rotateY(15deg) rotateZ(0deg); }
+    to   { transform: rotateX(65deg) rotateY(15deg) rotateZ(360deg); }
+  }
+  @keyframes spinOrbit2 {
+    from { transform: rotateX(-60deg) rotateY(30deg) rotateZ(360deg); }
+    to   { transform: rotateX(-60deg) rotateY(30deg) rotateZ(0deg); }
+  }
+  @keyframes spinCore {
+    to { transform: rotate(405deg) scale(1.1); }
+  }
+
+  /* ====== 工作区快捷模式标签 ====== */
+  .mode-pills {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin-top: 14px;
+    position: relative;
+    z-index: 2;
+  }
+
+  .mode-pill {
+    font-family: var(--font-mono);
+    font-size: 0.7rem;
+    padding: 4px 10px;
+    border-radius: 6px;
+    background: rgba(157, 78, 221, 0.14);
+    border: 1px solid rgba(157, 78, 221, 0.4);
+    color: #e0c3fc;
+    transition: all 0.2s;
+  }
+
+  .zone-card:hover .mode-pill {
+    background: rgba(157, 78, 221, 0.28);
+    border-color: var(--purple);
+  }
+
+  /* ====== 卡片底部信息栏 ====== */
+  .card-foot {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding-top: 14px;
+    border-top: 1px solid rgba(255, 255, 255, 0.07);
+    position: relative;
+    z-index: 2;
+    font-family: var(--font-mono);
+    font-size: 0.75rem;
+  }
+
+  .action-arrow {
+    color: var(--accent, var(--cyan));
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    transition: transform 0.2s;
+  }
+
+  .zone-card:hover .action-arrow {
+    transform: translateX(5px);
+  }
+
+  /* ====== 模态框（用于暂未绑定外部HTML时的预览与命令面板） ====== */
+  .modal-backdrop {
+    position: fixed;
+    inset: 0;
+    z-index: 100;
+    background: rgba(2, 5, 10, 0.78);
+    backdrop-filter: blur(10px);
+    display: none;
+    align-items: center;
+    justify-content: center;
+    padding: 20px;
+  }
+
+  .modal-backdrop.active { display: flex; }
+
+  .modal-box {
+    width: min(560px, 100%);
+    background: #0a1220;
+    border: 1px solid rgba(0, 240, 255, 0.45);
+    border-radius: 14px;
+    padding: 26px;
+    box-shadow: 0 0 50px rgba(0, 240, 255, 0.16);
+  }
+
+  .modal-head {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 14px;
+  }
+
+  .close-btn {
+    background: none;
+    border: 1px solid rgba(255, 255, 255, 0.2);
+    color: var(--text-main);
+    padding: 4px 10px;
+    border-radius: 6px;
+    cursor: pointer;
+  }
+
+  .code-hint {
+    margin-top: 14px;
+    padding: 12px;
+    border-radius: 8px;
+    background: #040810;
+    border: 1px solid rgba(0, 240, 255, 0.2);
+    font-family: var(--font-mono);
+    font-size: 0.76rem;
+    color: var(--cyan);
+    overflow-x: auto;
+    line-height: 1.5;
+  }
+
+  /* ====== 响应式 ====== */
+  @media (max-width: 1024px) {
+    .bento-grid { grid-template-columns: repeat(2, 1fr); }
+    .zone-hero, .zone-wide, .zone-strip { grid-column: span 2; }
+  }
+  @media (max-width: 640px) {
+    .bento-grid { grid-template-columns: 1fr; }
+    .zone-hero, .zone-wide, .zone-normal, .zone-strip { grid-column: span 1; }
+    .orbit-widget { display: none; }
+  }
+</style>
+</head>
+<body>
+
+<canvas id="bg-canvas"></canvas>
+<div class="ambient-glow"></div>
+<div class="radar-sweep"></div>
+<div class="scanlines"></div>
+
+<div class="app-shell">
+  <!-- 顶部导航 -->
+  <header class="topbar">
+    <div class="brand">
+      <div class="brand-logo"></div>
+      <div>
+        <div class="brand-title">NEXUS OS // 创世核心</div>
+        <div class="brand-sub">MODULAR 3D & TOOLING PORTAL V2.0</div>
+      </div>
+    </div>
+    <div class="status-group">
+      <div class="status-pill">
+        <span class="dot-pulse"></span>
+        <span>SYSTEM ONLINE</span>
+      </div>
+      <span id="sys-clock">--:--:--</span>
+      <button class="cmd-btn" onclick="openCmdModal()">⌘ 快捷导航</button>
+    </div>
+  </header>
+
+  <!-- 非对称 Bento 主网格（由 JS 动态渲染） -->
+  <main class="bento-grid" id="zone-grid"></main>
+</div>
+
+<!-- 预览/跳转提示弹窗 -->
+<div class="modal-backdrop" id="preview-modal" onclick="if(event.target===this) closeModal()">
+  <div class="modal-box">
+    <div class="modal-head">
+      <h3 id="modal-title" style="color:var(--cyan);">分区详情</h3>
+      <button class="close-btn" onclick="closeModal()">ESC 关闭</button>
+    </div>
+    <p id="modal-desc" style="color:var(--text-muted); font-size:0.9rem; line-height:1.6;"></p>
+    <div class="code-hint" id="modal-code"></div>
+  </div>
+</div>
+
+<script>
+/* =====================================================================
+   【核心配置区】以后接入新页面，只需要修改这里的 url 字段！
+   url 留空 ('') -> 点击弹出预览提示框
+   url 填入路径 (如 './core_3d.html') -> 点击直接跳转页面
+   ===================================================================== */
+const ZONE_CONFIG = [
+  {
+    id: 'ZONE-01',
+    key: 'deploy',
+    layout: 'zone-hero',
+    accent: '#00f0ff',
+    borderSpeed: '6s',
+    badge: 'CORE ENGINE // 3D',
+    title: '核心部署区 · 超平坦世界',
+    desc: '纯前端 3D 建模与场景构建平台。在无限延伸的超平坦空间内放置、编辑、组合体素与模型，并直接调用你在工作区构建并验证通过的自定义工具。',
+    meta: '渲染内核: WebGL / Canvas · 无限画布',
+    actionText: '进入核心世界',
+    url: '', // <-- 做完核心区后改成 './core_3d.html'
+    openInNewTab: false,
+    visualType: 'cube3d'
+  },
+  {
+    id: 'ZONE-02',
+    key: 'workspace',
+    layout: 'zone-wide',
+    accent: '#9d4edd',
+    borderSpeed: '5s',
+    badge: 'TOOL FORGE // MULTI-MODE',
+    title: '工具工作区 · 智能工坊',
+    desc: '不只是敲代码！预留积木拖拽、节点连线、快捷预设与代码编辑四合一入口，系统自动校验工具合法性与可行性后保存至核心区调用。',
+    meta: '沙盒校验: READY · 4 种构建模式',
+    actionText: '进入工作区',
+    url: '', // <-- 做完工作区后改成 './workspace.html'
+    openInNewTab: false,
+    visualType: 'orbit',
+    pills: ['积木拖拽 Blocks', '节点连线 Nodes', '快捷预设 Presets', '代码编辑 Code']
+  },
+  {
+    id: 'ZONE-03',
+    key: 'assets',
+    layout: 'zone-normal',
+    accent: '#00f5a0',
+    borderSpeed: '8s',
+    badge: 'SLOT-03 // RESERVED',
+    title: '资产仓库（预留）',
+    desc: '存放模型预设、材质贴图与已保存工具包的统一仓库。',
+    meta: '状态: 待命名',
+    actionText: '查看接口',
+    url: '',
+    openInNewTab: false,
+    visualType: 'orbit-mini'
+  },
+  {
+    id: 'ZONE-04',
+    key: 'sandbox',
+    layout: 'zone-normal',
+    accent: '#ffb703',
+    borderSpeed: '9s',
+    badge: 'SLOT-04 // RESERVED',
+    title: '测试沙盒（预留）',
+    desc: '独立运行和压力测试自定义脚本与宏指令的隔离环境。',
+    meta: '状态: 待命名',
+    actionText: '查看接口',
+    url: '',
+    openInNewTab: false,
+    visualType: 'orbit-mini'
+  },
+  {
+    id: 'ZONE-05',
+    key: 'plugins',
+    layout: 'zone-strip',
+    accent: '#38bdf8',
+    borderSpeed: '10s',
+    badge: 'EXTENSION SLOT // 可随时扩展',
+    title: '扩展模块插槽 · 社区 / 导出 / 设置',
+    desc: '想要新增分区？只需在代码中复制一段 ZONE_CONFIG 对象并填入新页面的 url，首页布局会自动平滑接入。',
+    meta: '模块化架构: HOT-PLUGGABLE',
+    actionText: '查看接入方式',
+    url: '',
+    openInNewTab: false,
+    visualType: 'none'
+  }
+];
+
+/* ====== 渲染卡片 ====== */
+function renderZones() {
+  const grid = document.getElementById('zone-grid');
+  grid.innerHTML = ZONE_CONFIG.map(z => {
+    let visualHTML = '';
+    if (z.visualType === 'cube3d') {
+      const gridSpans = '<span></span>'.repeat(9);
+      visualHTML = `
+        <div class="stage-3d hero-stage">
+          <div class="holo-floor"></div>
+          <div class="cube-scene">
+            <div class="cube-face front">${gridSpans}</div>
+            <div class="cube-face back">${gridSpans}</div>
+            <div class="cube-face right">${gridSpans}</div>
+            <div class="cube-face left">${gridSpans}</div>
+            <div class="cube-face top">${gridSpans}</div>
+            <div class="cube-face bottom">${gridSpans}</div>
+            <div class="inner-cube">
+              <div class="f"></div><div class="b"></div><div class="r"></div>
+              <div class="l"></div><div class="t"></div><div class="bt"></div>
+            </div>
+          </div>
+        </div>`;
+    } else if (z.visualType === 'orbit') {
+      visualHTML = `
+        <div class="orbit-widget">
+          <div class="orbit-ring"></div>
+          <div class="orbit-ring r2"></div>
+          <div class="orbit-core"></div>
+        </div>`;
+    }
+
+    const pillsHTML = z.pills
+      ? `<div class="mode-pills">${z.pills.map(p => `<span class="mode-pill">${p}</span>`).join('')}</div>`
+      : '';
+
+    return `
+      <article class="zone-card ${z.layout}"
+        style="--accent:${z.accent}; --border-speed:${z.borderSpeed};"
+        onmousemove="handleCardMove(event, this)"
+        onmouseleave="handleCardLeave(this)"
+        onclick="handleZoneClick('${z.key}')">
+        <div class="zone-inner">
+          <div class="spotlight"></div>
+          <span class="corner tl"></span><span class="corner tr"></span>
+          <span class="corner bl"></span><span class="corner br"></span>
+
+          <div>
+            <div class="card-head">
+              <span class="zone-badge">${z.badge}</span>
+              <span class="zone-id">${z.id}</span>
+            </div>
+            <h2 class="card-title">${z.title}</h2>
+            <p class="card-desc">${z.desc}</p>
+            ${pillsHTML}
+          </div>
+
+          ${visualHTML}
+
+          <div class="card-foot">
+            <span style="color:var(--text-muted);">${z.meta}</span>
+            <span class="action-arrow">${z.actionText} ➔</span>
+          </div>
+        </div>
+      </article>
+    `;
+  }).join('');
+}
+
+/* ====== 3D 倾斜与聚光灯交互 ====== */
+function handleCardMove(e, card) {
+  const rect = card.getBoundingClientRect();
+  const x = e.clientX - rect.left;
+  const y = e.clientY - rect.top;
+  const rx = ((y / rect.height) - 0.5) * -7;
+  const ry = ((x / rect.width) - 0.5) * 7;
+  card.style.transform = `perspective(900px) rotateX(${rx}deg) rotateY(${ry}deg) translateY(-3px)`;
+  const spot = card.querySelector('.spotlight');
+  if (spot) {
+    spot.style.setProperty('--mx', `${x}px`);
+    spot.style.setProperty('--my', `${y}px`);
+  }
+}
+
+function handleCardLeave(card) {
+  card.style.transform = 'perspective(900px) rotateX(0deg) rotateY(0deg) translateY(0)';
+}
+
+/* ====== 点击跳转或弹窗 ====== */
+function handleZoneClick(key) {
+  const z = ZONE_CONFIG.find(item => item.key === key);
+  if (!z) return;
+
+  if (z.url && z.url.trim() !== '') {
+    if (z.openInNewTab) window.open(z.url, '_blank');
+    else window.location.href = z.url;
+    return;
+  }
+
+  document.getElementById('modal-title').textContent = `${z.id} · ${z.title}`;
+  document.getElementById('modal-desc').textContent =
+    `当前分区尚未绑定独立 HTML 文件。等你做好对应的分区页面后，只需要在代码顶部的 ZONE_CONFIG 中修改 key 为 "${z.key}" 的 url 字段即可实现直接跳转：`;
+  document.getElementById('modal-code').textContent =
+`{
+  key: '${z.key}',
+  title: '${z.title}',
+  url: './${z.key}.html',  // <-- 把这里改成你的页面路径
+  openInNewTab: false      // false=当前页跳转, true=新标签页打开
+}`;
+  document.getElementById('preview-modal').classList.add('active');
+}
+
+function openCmdModal() {
+  document.getElementById('modal-title').textContent = '快捷分区索引';
+  document.getElementById('modal-desc').textContent = '所有已注册的分区如下，点击卡片或修改 ZONE_CONFIG 数组即可无缝接入新模块：';
+  document.getElementById('modal-code').textContent =
+    ZONE_CONFIG.map(z => `[${z.id}] ${z.title}  -->  ${z.url || '(未绑定页面)'}`).join('\n');
+  document.getElementById('preview-modal').classList.add('active');
+}
+
+function closeModal() {
+  document.getElementById('preview-modal').classList.remove('active');
+}
+
+window.addEventListener('keydown', e => { if (e.key === 'Escape') closeModal(); });
+
+/* ====== 实时时钟 ====== */
+setInterval(() => {
+  document.getElementById('sys-clock').textContent = new Date().toTimeString().slice(0, 8);
+}, 1000);
+
+/* ====== 动态粒子连线背景 ====== */
+const canvas = document.getElementById('bg-canvas');
+const ctx = canvas.getContext('2d');
+let particles = [];
+
+function resizeCanvas() {
+  canvas.width = window.innerWidth;
+  canvas.height = window.innerHeight;
+}
+window.addEventListener('resize', resizeCanvas);
+resizeCanvas();
+
+for (let i = 0; i < 65; i++) {
+  particles.push({
+    x: Math.random() * canvas.width,
+    y: Math.random() * canvas.height,
+    vx: (Math.random() - 0.5) * 0.45,
+    vy: (Math.random() - 0.5) * 0.45,
+    r: Math.random() * 1.8 + 0.8
+  });
+}
+
+function animateBg() {
+  ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+  for (let i = 0; i < particles.length; i++) {
+    const p = particles[i];
+    p.x += p.vx;
+    p.y += p.vy;
+    if (p.x < 0 || p.x > canvas.width) p.vx *= -1;
+    if (p.y < 0 || p.y > canvas.height) p.vy *= -1;
+
+    ctx.beginPath();
+    ctx.arc(p.x, p.y, p.r, 0, Math.PI * 2);
+    ctx.fillStyle = 'rgba(0, 240, 255, 0.5)';
+    ctx.fill();
+
+    for (let j = i + 1; j < particles.length; j++) {
+      const p2 = particles[j];
+      const dist = Math.hypot(p.x - p2.x, p.y - p2.y);
+      if (dist < 130) {
+        ctx.beginPath();
+        ctx.moveTo(p.x, p.y);
+        ctx.lineTo(p2.x, p2.y);
+        ctx.strokeStyle = `rgba(0, 240, 255, ${(1 - dist / 130) * 0.16})`;
+        ctx.lineWidth = 0.8;
+        ctx.stroke();
+      }
+    }
+  }
+  requestAnimationFrame(animateBg);
+}
+
+renderZones();
+animateBg();
+</script>
+</body>
+</html>
