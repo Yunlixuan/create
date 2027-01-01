@@ -1,0 +1,676 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>NEXUS OS // 核心部署区 3D 超平坦世界</title>
+<style>
+  :root {
+    --bg: #04070d;
+    --panel: rgba(8, 14, 26, 0.88);
+    --card: rgba(16, 26, 44, 0.82);
+    --cyan: #00f0ff;
+    --purple: #9d4edd;
+    --emerald: #00f5a0;
+    --rose: #ff4d6d;
+    --text: #e6f1ff;
+    --muted: #7a8fa6;
+    --border: rgba(0, 240, 255, 0.25);
+    --mono: 'JetBrains Mono', 'Fira Code', 'Consolas', monospace;
+    --sans: 'Inter', -apple-system, BlinkMacSystemFont, 'PingFang SC', 'Microsoft YaHei', sans-serif;
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; user-select: none; }
+  body { background: var(--bg); color: var(--text); font-family: var(--sans); overflow: hidden; height: 100vh; width: 100vw; }
+  #c3d { position: fixed; inset: 0; width: 100%; height: 100%; display: block; z-index: 0; cursor: grab; }
+  #c3d:active { cursor: grabbing; }
+
+  .topbar {
+    position: fixed; top: 12px; left: 12px; right: 12px; z-index: 10;
+    min-height: 48px; padding: 6px 14px;
+    background: var(--panel); backdrop-filter: blur(12px);
+    border: 1px solid var(--border); border-radius: 10px;
+    display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap;
+  }
+  .brand { display: flex; align-items: center; gap: 10px; }
+  .nav-link {
+    padding: 5px 10px; border-radius: 6px; font-family: var(--mono); font-size: 0.74rem;
+    background: rgba(0, 240, 255, 0.08); border: 1px solid rgba(0, 240, 255, 0.35);
+    color: var(--cyan); text-decoration: none;
+  }
+  .nav-link:hover { background: rgba(0, 240, 255, 0.2); }
+  .title { font-weight: 700; font-size: 0.92rem; letter-spacing: 1px; color: #fff; }
+
+  .tools-bar { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+  .btn {
+    padding: 5px 10px; border-radius: 6px; border: 1px solid rgba(255,255,255,0.14);
+    background: rgba(255,255,255,0.05); color: var(--text); font-family: var(--mono); font-size: 0.72rem;
+    cursor: pointer; transition: 0.15s;
+  }
+  .btn:hover { border-color: var(--cyan); background: rgba(0,240,255,0.12); }
+  .btn.active { border-color: var(--cyan); background: rgba(0,240,255,0.22); color: #fff; }
+  .btn.danger:hover { border-color: var(--rose); color: var(--rose); }
+
+  .side {
+    position: fixed; top: 70px; bottom: 40px; width: 255px; z-index: 10;
+    background: var(--panel); backdrop-filter: blur(12px);
+    border: 1px solid rgba(255,255,255,0.12); border-radius: 12px;
+    display: flex; flex-direction: column; overflow: hidden;
+  }
+  .left { left: 12px; }
+  .right { right: 12px; width: 275px; }
+
+  .p-head {
+    padding: 9px 12px; font-family: var(--mono); font-size: 0.72rem; letter-spacing: 1px;
+    color: var(--cyan); border-bottom: 1px solid rgba(255,255,255,0.08);
+    display: flex; justify-content: space-between; align-items: center;
+    background: rgba(0, 240, 255, 0.04);
+  }
+  .p-body { padding: 10px; overflow-y: auto; flex: 1; display: flex; flex-direction: column; gap: 10px; }
+
+  .grid3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; }
+  .sub-btn {
+    padding: 7px 4px; border-radius: 7px; border: 1px solid rgba(255,255,255,0.12);
+    background: var(--card); color: var(--text); font-size: 0.72rem; cursor: pointer; text-align: center;
+  }
+  .sub-btn:hover { border-color: var(--cyan); background: rgba(0,240,255,0.14); }
+
+  .label { font-family: var(--mono); font-size: 0.68rem; color: var(--muted); display: flex; justify-content: space-between; }
+  .outliner { display: flex; flex-direction: column; gap: 4px; max-height: 150px; overflow-y: auto; }
+  .out-item {
+    padding: 5px 8px; border-radius: 6px; font-size: 0.74rem; font-family: var(--mono);
+    background: rgba(255,255,255,0.03); border: 1px solid transparent; cursor: pointer;
+    display: flex; justify-content: space-between; align-items: center;
+  }
+  .out-item.sel { border-color: var(--cyan); background: rgba(0,240,255,0.15); color: #fff; }
+
+  .vec3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 5px; margin-top: 4px; }
+  .inp {
+    width: 100%; background: rgba(4,8,16,0.9); border: 1px solid rgba(255,255,255,0.14);
+    border-radius: 5px; padding: 4px 5px; color: #fff; font-family: var(--mono); font-size: 0.7rem; outline: none;
+  }
+  .inp:focus { border-color: var(--cyan); }
+
+  .tool-card {
+    padding: 8px 10px; border-radius: 8px; background: var(--card);
+    border: 1px solid rgba(157,78,221,0.3); cursor: pointer; transition: 0.18s;
+  }
+  .tool-card:hover { border-color: var(--purple); }
+  .tool-card.active {
+    border-color: var(--emerald); background: rgba(0,245,160,0.12);
+    box-shadow: 0 0 12px rgba(0,245,160,0.2);
+  }
+  .tool-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 3px; }
+  .tool-name { font-size: 0.78rem; font-weight: 600; color: #fff; }
+  .badge {
+    font-family: var(--mono); font-size: 0.6rem; padding: 2px 5px; border-radius: 4px;
+    background: rgba(157,78,221,0.22); color: #e0c3fc;
+  }
+  .tool-card.active .badge { background: rgba(0,245,160,0.25); color: var(--emerald); }
+  .tool-desc { font-size: 0.68rem; color: var(--muted); line-height: 1.35; }
+
+  .statusbar {
+    position: fixed; bottom: 8px; left: 12px; right: 12px; height: 24px; z-index: 10;
+    background: var(--panel); border: 1px solid rgba(255,255,255,0.1); border-radius: 7px;
+    padding: 0 12px; display: flex; align-items: center; justify-content: space-between;
+    font-family: var(--mono); font-size: 0.68rem; color: var(--muted);
+  }
+  .ok { color: var(--emerald); }
+
+  .toast {
+    position: fixed; top: 68px; left: 50%; transform: translateX(-50%) translateY(-8px);
+    z-index: 50; padding: 6px 14px; border-radius: 8px;
+    background: rgba(8, 16, 28, 0.95); border: 1px solid var(--cyan); color: var(--cyan);
+    font-family: var(--mono); font-size: 0.74rem; opacity: 0; pointer-events: none; transition: 0.2s;
+  }
+  .toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+
+  @media (max-width: 900px) {
+    .side { display: none; }
+  }
+</style>
+</head>
+<body>
+
+<canvas id="c3d"></canvas>
+
+<header class="topbar">
+  <div class="brand">
+    <a href="./index.html" class="nav-link">← 总站</a>
+    <a href="./workspace.html" class="nav-link" style="border-color:rgba(157,78,221,0.5); color:#e0c3fc;">🛠 工作区</a>
+    <span class="title">NEXUS CORE // 纯手搓 3D 超平坦世界</span>
+  </div>
+  <div class="tools-bar">
+    <button class="btn" id="wire-btn" onclick="toggleWire()">线框:关</button>
+    <button class="btn" onclick="nudgeSelected(-0.5, 0, 0)">X-</button>
+    <button class="btn" onclick="nudgeSelected(0.5, 0, 0)">X+</button>
+    <button class="btn" onclick="nudgeSelected(0, 0.5, 0)">Y+</button>
+    <button class="btn" onclick="nudgeSelected(0, -0.5, 0)">Y-</button>
+    <button class="btn" onclick="nudgeSelected(0, 0, 0.5)">Z+</button>
+    <button class="btn" onclick="nudgeSelected(0, 0, -0.5)">Z-</button>
+    <button class="btn danger" onclick="deleteSelected()">删除</button>
+    <button class="btn" onclick="resetView()">重置视角</button>
+    <button class="btn" onclick="exportScene()">导出JSON</button>
+  </div>
+</header>
+
+<aside class="side left">
+  <div class="p-head"><span>01 // 模型与属性</span><span id="cnt">1</span></div>
+  <div class="p-body">
+    <div>
+      <div class="label"><span>添加几何体</span></div>
+      <div class="grid3" style="margin-top:5px;">
+        <button class="sub-btn" onclick="addMesh('box')">立方体</button>
+        <button class="sub-btn" onclick="addMesh('octa')">八面体</button>
+        <button class="sub-btn" onclick="addMesh('pyramid')">金字塔</button>
+        <button class="sub-btn" onclick="addMesh('box', null, '#9d4edd')">紫方块</button>
+        <button class="sub-btn" onclick="addMesh('box', null, '#00f5a0')">绿方块</button>
+        <button class="sub-btn" onclick="clearAll()" style="color:var(--rose);">清空</button>
+      </div>
+    </div>
+
+    <div>
+      <div class="label"><span>场景对象</span></div>
+      <div class="outliner" id="outliner" style="margin-top:5px;"></div>
+    </div>
+
+    <div>
+      <div class="label" style="color:var(--cyan);"><span>属性检查器</span></div>
+      <div class="label" style="margin-top:6px;"><span>位置 (X / Y / Z)</span></div>
+      <div class="vec3">
+        <input class="inp" id="px" type="number" step="0.5" oninput="syncFromInputs()">
+        <input class="inp" id="py" type="number" step="0.5" oninput="syncFromInputs()">
+        <input class="inp" id="pz" type="number" step="0.5" oninput="syncFromInputs()">
+      </div>
+      <div class="label" style="margin-top:6px;"><span>旋转° (X / Y / Z)</span></div>
+      <div class="vec3">
+        <input class="inp" id="rx" type="number" step="15" oninput="syncFromInputs()">
+        <input class="inp" id="ry" type="number" step="15" oninput="syncFromInputs()">
+        <input class="inp" id="rz" type="number" step="15" oninput="syncFromInputs()">
+      </div>
+      <div class="label" style="margin-top:6px;"><span>缩放 (X / Y / Z)</span></div>
+      <div class="vec3">
+        <input class="inp" id="sx" type="number" step="0.2" min="0.2" oninput="syncFromInputs()">
+        <input class="inp" id="sy" type="number" step="0.2" min="0.2" oninput="syncFromInputs()">
+        <input class="inp" id="sz" type="number" step="0.2" min="0.2" oninput="syncFromInputs()">
+      </div>
+      <div class="label" style="margin-top:8px;">
+        <span>颜色</span>
+        <input type="color" id="col" value="#00f0ff" oninput="syncFromInputs()">
+      </div>
+    </div>
+  </div>
+</aside>
+
+<aside class="side right">
+  <div class="p-head" style="color:#e0c3fc;"><span>02 // 工具调用台</span><span class="ok">渐变 ON</span></div>
+  <div class="p-body">
+    <div style="font-size:0.7rem; color:var(--muted); line-height:1.4;">
+      保持工具开启，点击场景中的物体即可触发平滑渐变效果。
+    </div>
+    <div class="label"><span>内置工具</span></div>
+    <div id="builtin-list" style="display:flex; flex-direction:column; gap:6px;"></div>
+    <div class="label" style="margin-top:4px;">
+      <span>工作区工具</span>
+      <span style="cursor:pointer; color:var(--cyan);" onclick="loadCustomTools()">↻ 刷新</span>
+    </div>
+    <div id="custom-list" style="display:flex; flex-direction:column; gap:6px;"></div>
+  </div>
+</aside>
+
+<footer class="statusbar">
+  <span id="status-txt">当前: <strong class="ok">浏览/选择</strong></span>
+  <span>左键拖动:旋转视角 | 滚轮:缩放 | 右键拖动:平移 | 点击物体:选中/触发工具</span>
+</footer>
+
+<div class="toast" id="toast">已执行</div>
+
+<script>
+/* ====== 1. 纯手搓 3D 几何体定义 ====== */
+function makeShape(type) {
+  if (type === 'octa') {
+    const v = [[0,1.2,0],[1.1,0,0],[0,0,1.1],[-1.1,0,0],[0,0,-1.1],[0,-1.2,0]];
+    const f = [[0,1,2],[0,2,3],[0,3,4],[0,4,1],[5,2,1],[5,3,2],[5,4,3],[5,1,4]];
+    return { v, f };
+  }
+  if (type === 'pyramid') {
+    const v = [[0,1.3,0],[1,-0.8,1],[1,-0.8,-1],[-1,-0.8,-1],[-1,-0.8,1]];
+    const f = [[0,1,2],[0,2,3],[0,3,4],[0,4,1],[1,4,3,2]];
+    return { v, f };
+  }
+  // 默认立方体（边长 2）
+  const v = [
+    [-1,-1,-1],[1,-1,-1],[1,1,-1],[-1,1,-1],
+    [-1,-1, 1],[1,-1, 1],[1,1, 1],[-1,1, 1]
+  ];
+  const f = [
+    [4,5,6,7], // 前 +Z
+    [1,0,3,2], // 后 -Z
+    [5,1,2,6], // 右 +X
+    [0,4,7,3], // 左 -X
+    [7,6,2,3], // 上 +Y
+    [0,1,5,4]  // 下 -Y
+  ];
+  return { v, f };
+}
+
+/* ====== 2. 相机、状态与渐变动画队列 ====== */
+const canvas = document.getElementById('c3d');
+const ctx = canvas.getContext('2d');
+let W, H;
+function resize() {
+  W = canvas.width = window.innerWidth;
+  H = canvas.height = window.innerHeight;
+}
+window.addEventListener('resize', resize);
+resize();
+
+const cam = { yaw: 0.65, pitch: 0.42, dist: 16, panX: 0, panY: 0 };
+let objects = [];
+let selectedId = null;
+let wireMode = false;
+let activeTool = null;
+let customTools = [];
+let seq = 1;
+const anims = []; // { obj, toPos, toRot, toScale, toColor }
+
+function hexToRgb(hex) {
+  const n = parseInt(hex.replace('#', ''), 16);
+  return { r: (n >> 16) & 255, g: (n >> 8) & 255, b: n & 255 };
+}
+function rgbToHex(r, g, b) {
+  const c = v => Math.max(0, Math.min(255, Math.round(v))).toString(16).padStart(2, '0');
+  return '#' + c(r) + c(g) + c(b);
+}
+
+function addMesh(type = 'box', pos = null, color = '#00f0ff', customName = null) {
+  const shape = makeShape(type);
+  const rgb = hexToRgb(color);
+  const obj = {
+    id: 'm_' + Date.now() + '_' + seq,
+    name: customName || `${type.toUpperCase()}_${seq++}`,
+    type,
+    v: shape.v,
+    f: shape.f,
+    pos: pos ? { ...pos } : { x: (Math.random() - 0.5) * 4, y: 1, z: (Math.random() - 0.5) * 4 },
+    rot: { x: 0, y: 0, z: 0 },
+    scale: { x: 1, y: 1, z: 1 },
+    color,
+    curRgb: { ...rgb },
+    toRgb: { ...rgb },
+    screenPolys: []
+  };
+  objects.push(obj);
+  // 出生缩放渐变
+  obj.scale = { x: 0.05, y: 0.05, z: 0.05 };
+  anims.push({ obj, toScale: { x: 1, y: 1, z: 1 } });
+  selectObj(obj.id);
+  updateOutliner();
+  return obj;
+}
+
+addMesh('box', { x: 0, y: 1, z: 0 }, '#00f0ff', 'INIT_CUBE');
+
+/* ====== 3. 3D 变换与透视投影 ====== */
+function transformPoint(p, obj) {
+  let x = p[0] * obj.scale.x;
+  let y = p[1] * obj.scale.y;
+  let z = p[2] * obj.scale.z;
+
+  // 绕 X
+  let cy = y * Math.cos(obj.rot.x) - z * Math.sin(obj.rot.x);
+  let cz = y * Math.sin(obj.rot.x) + z * Math.cos(obj.rot.x);
+  y = cy; z = cz;
+  // 绕 Y
+  let cx = x * Math.cos(obj.rot.y) + z * Math.sin(obj.rot.y);
+  cz = -x * Math.sin(obj.rot.y) + z * Math.cos(obj.rot.y);
+  x = cx; z = cz;
+  // 绕 Z
+  cx = x * Math.cos(obj.rot.z) - y * Math.sin(obj.rot.z);
+  cy = x * Math.sin(obj.rot.z) + y * Math.cos(obj.rot.z);
+  x = cx; y = cy;
+
+  return { x: x + obj.pos.x, y: y + obj.pos.y, z: z + obj.pos.z };
+}
+
+function worldToCamera(pt) {
+  let x = pt.x - cam.panX;
+  let y = pt.y - cam.panY;
+  let z = pt.z;
+
+  const cosY = Math.cos(cam.yaw), sinY = Math.sin(cam.yaw);
+  let rx = x * cosY - z * sinY;
+  let rz = x * sinY + z * cosY;
+
+  const cosP = Math.cos(cam.pitch), sinP = Math.sin(cam.pitch);
+  let ry = y * cosP - rz * sinP;
+  rz = y * sinP + rz * cosP + cam.dist;
+
+  return { x: rx, y: ry, z: rz };
+}
+
+function project(pt) {
+  const c = worldToCamera(pt);
+  if (c.z <= 0.2) return null;
+  const fov = Math.min(W, H) * 0.78;
+  return {
+    sx: W * 0.5 + (c.x / c.z) * fov,
+    sy: H * 0.52 - (c.y / c.z) * fov,
+    z: c.z
+  };
+}
+
+/* ====== 4. 渲染超平坦网格与 3D 物体 ====== */
+function drawGrid() {
+  const range = 14;
+  ctx.lineWidth = 1;
+  for (let i = -range; i <= range; i++) {
+    const isAxis = i === 0;
+    ctx.strokeStyle = isAxis ? 'rgba(0, 240, 255, 0.35)' : 'rgba(0, 240, 255, 0.08)';
+    const a = project({ x: i, y: 0, z: -range });
+    const b = project({ x: i, y: 0, z: range });
+    if (a && b) { ctx.beginPath(); ctx.moveTo(a.sx, a.sy); ctx.lineTo(b.sx, b.sy); ctx.stroke(); }
+
+    const c = project({ x: -range, y: 0, z: i });
+    const d = project({ x: range, y: 0, z: i });
+    if (c && d) { ctx.beginPath(); ctx.moveTo(c.sx, c.sy); ctx.lineTo(d.sx, d.sy); ctx.stroke(); }
+  }
+}
+
+function drawScene() {
+  ctx.clearRect(0, 0, W, H);
+  drawGrid();
+
+  const facesToDraw = [];
+  objects.forEach(obj => {
+    obj.screenPolys = [];
+    const worldVerts = obj.v.map(pt => transformPoint(pt, obj));
+    const projVerts = worldVerts.map(pt => project(pt));
+
+    obj.f.forEach((idxs, fIdx) => {
+      const pts2d = idxs.map(i => projVerts[i]).filter(Boolean);
+      if (pts2d.length < 3) return;
+      const avgZ = pts2d.reduce((s, p) => s + p.z, 0) / pts2d.length;
+      const shade = Math.max(0.45, 1 - fIdx * 0.09);
+      const hex = rgbToHex(obj.curRgb.r * shade, obj.curRgb.g * shade, obj.curRgb.b * shade);
+      const item = { obj, pts2d, avgZ, hex, fIdx };
+      facesToDraw.push(item);
+      obj.screenPolys.push(pts2d);
+    });
+  });
+
+  // 画家算法深度排序
+  facesToDraw.sort((a, b) => b.avgZ - a.avgZ);
+
+  facesToDraw.forEach(f => {
+    ctx.beginPath();
+    ctx.moveTo(f.pts2d[0].sx, f.pts2d[0].sy);
+    for (let i = 1; i < f.pts2d.length; i++) ctx.lineTo(f.pts2d[i].sx, f.pts2d[i].sy);
+    ctx.closePath();
+
+    if (!wireMode) {
+      ctx.fillStyle = f.hex + 'cc';
+      ctx.fill();
+    }
+    ctx.strokeStyle = f.obj.id === selectedId ? '#ffffff' : 'rgba(0, 240, 255, 0.65)';
+    ctx.lineWidth = f.obj.id === selectedId ? 2 : 1;
+    ctx.stroke();
+  });
+}
+
+/* ====== 5. 渐变动画更新 ====== */
+function stepAnims() {
+  for (let i = anims.length - 1; i >= 0; i--) {
+    const a = anims[i];
+    const o = a.obj;
+    let done = true;
+    if (a.toScale) {
+      o.scale.x += (a.toScale.x - o.scale.x) * 0.16;
+      o.scale.y += (a.toScale.y - o.scale.y) * 0.16;
+      o.scale.z += (a.toScale.z - o.scale.z) * 0.16;
+      if (Math.hypot(a.toScale.x - o.scale.x, a.toScale.y - o.scale.y) > 0.01) done = false;
+      else o.scale = { ...a.toScale };
+    }
+    if (a.toRot) {
+      o.rot.y += (a.toRot.y - o.rot.y) * 0.14;
+      if (Math.abs(a.toRot.y - o.rot.y) > 0.01) done = false;
+      else o.rot.y = a.toRot.y;
+    }
+    if (a.toColor) {
+      const target = hexToRgb(a.toColor);
+      o.curRgb.r += (target.r - o.curRgb.r) * 0.12;
+      o.curRgb.g += (target.g - o.curRgb.g) * 0.12;
+      o.curRgb.b += (target.b - o.curRgb.b) * 0.12;
+      if (Math.abs(target.r - o.curRgb.r) > 1 || Math.abs(target.g - o.curRgb.g) > 1 || Math.abs(target.b - o.curRgb.b) > 1) {
+        done = false;
+      } else {
+        o.curRgb = { ...target };
+        o.color = a.toColor;
+      }
+    }
+    if (done) anims.splice(i, 1);
+  }
+}
+
+/* ====== 6. 鼠标视角控制与点击拾取/触发工具 ====== */
+let dragMode = null, lastX = 0, lastY = 0, movedDist = 0;
+
+canvas.addEventListener('pointerdown', e => {
+  dragMode = e.button === 2 ? 'pan' : 'orbit';
+  lastX = e.clientX; lastY = e.clientY; movedDist = 0;
+});
+canvas.addEventListener('contextmenu', e => e.preventDefault());
+
+window.addEventListener('pointermove', e => {
+  if (!dragMode) return;
+  const dx = e.clientX - lastX, dy = e.clientY - lastY;
+  movedDist += Math.hypot(dx, dy);
+  lastX = e.clientX; lastY = e.clientY;
+  if (dragMode === 'orbit') {
+    cam.yaw += dx * 0.008;
+    cam.pitch = Math.max(-1.2, Math.min(1.4, cam.pitch + dy * 0.008));
+  } else if (dragMode === 'pan') {
+    cam.panX -= dx * 0.02;
+    cam.panY += dy * 0.02;
+  }
+});
+
+window.addEventListener('pointerup', e => {
+  if (dragMode && movedDist < 5 && e.button === 0) {
+    handleCanvasClick(e.clientX, e.clientY);
+  }
+  dragMode = null;
+});
+
+canvas.addEventListener('wheel', e => {
+  e.preventDefault();
+  cam.dist = Math.max(5, Math.min(40, cam.dist + e.deltaY * 0.01));
+}, { passive: false });
+
+function pointInPoly(px, py, poly) {
+  let inside = false;
+  for (let i = 0, j = poly.length - 1; i < poly.length; j = i++) {
+    const xi = poly[i].sx, yi = poly[i].sy, xj = poly[j].sx, yj = poly[j].sy;
+    const intersect = ((yi > py) !== (yj > py)) && (px < (xj - xi) * (py - yi) / (yj - yi + 1e-6) + xi);
+    if (intersect) inside = !inside;
+  }
+  return inside;
+}
+
+function handleCanvasClick(x, y) {
+  // 从前往后找被点击的物体
+  let hitObj = null, hitFace = 0;
+  for (let i = objects.length - 1; i >= 0; i--) {
+    const o = objects[i];
+    for (let f = 0; f < o.screenPolys.length; f++) {
+      if (pointInPoly(x, y, o.screenPolys[f])) { hitObj = o; hitFace = f; break; }
+    }
+    if (hitObj) break;
+  }
+  if (!hitObj) return;
+  selectObj(hitObj.id);
+  if (activeTool) runToolOnObj(hitObj, hitFace);
+}
+
+/* ====== 7. 工具系统与工作区互通 ====== */
+const BUILTINS = [
+  { id: 't_extrude', name: '面拓展生成', tag: '建造', desc: '点击物体表面，在相邻位置渐变生成等大立方体。' },
+  { id: 't_rotate', name: '平滑旋转 +90°', tag: '渐变', desc: '点击物体，平滑渐变绕 Y 轴旋转 90 度。' },
+  { id: 't_neon', name: '霓虹紫渐变', tag: '色彩', desc: '点击物体，颜色平滑渐变切换为霓虹紫。' },
+  { id: 't_stack', name: '随机堆叠', tag: '刷子', desc: '点击物体，在其上方渐变生成 1~2 个立方体。' }
+];
+
+function renderTools() {
+  document.getElementById('builtin-list').innerHTML = BUILTINS.map(t => `
+    <div class="tool-card ${activeTool === t.id ? 'active' : ''}" onclick="toggleTool('${t.id}')">
+      <div class="tool-head"><span class="tool-name">${t.name}</span><span class="badge">${activeTool === t.id ? '开启' : t.tag}</span></div>
+      <div class="tool-desc">${t.desc}</div>
+    </div>
+  `).join('');
+
+  const cEl = document.getElementById('custom-list');
+  if (!customTools.length) {
+    cEl.innerHTML = `<div style="font-size:0.68rem; color:var(--muted); text-align:center; padding:6px;">暂无工作区工具</div>`;
+    return;
+  }
+  cEl.innerHTML = customTools.map(t => `
+    <div class="tool-card ${activeTool === t.id ? 'active' : ''}" onclick="toggleTool('${t.id}')">
+      <div class="tool-head"><span class="tool-name">${t.name}</span><span class="badge">${activeTool === t.id ? '开启' : t.category}</span></div>
+      <div class="tool-desc">${t.trigger}</div>
+    </div>
+  `).join('');
+}
+
+function loadCustomTools() {
+  try { customTools = JSON.parse(localStorage.getItem('NEXUS_CUSTOM_TOOLS') || '[]'); }
+  catch { customTools = []; }
+  renderTools();
+  toast(`已同步 ${customTools.length} 个工作区工具`);
+}
+
+function toggleTool(id) {
+  activeTool = activeTool === id ? null : id;
+  renderTools();
+  const found = [...BUILTINS, ...customTools].find(x => x.id === activeTool);
+  document.getElementById('status-txt').innerHTML = activeTool
+    ? `开启工具: <strong class="ok">${found ? found.name : activeTool}</strong>`
+    : `当前: <strong class="ok">浏览/选择</strong>`;
+}
+
+function runToolOnObj(obj, faceIdx) {
+  const step = 2;
+  const normals = [[0,0,step],[0,0,-step],[step,0,0],[-step,0,0],[0,step,0],[0,-step,0]];
+  const n = normals[faceIdx % normals.length] || [0, step, 0];
+
+  if (activeTool === 't_extrude') {
+    addMesh('box', { x: obj.pos.x + n[0], y: Math.max(1, obj.pos.y + n[1]), z: obj.pos.z + n[2] }, obj.color);
+    toast('已生成等大立方体');
+  } else if (activeTool === 't_rotate') {
+    anims.push({ obj, toRot: { y: obj.rot.y + Math.PI / 2 } });
+    toast('平滑旋转 +90°');
+  } else if (activeTool === 't_neon') {
+    anims.push({ obj, toColor: '#9d4edd' });
+    toast('渐变切换为霓虹紫');
+  } else if (activeTool === 't_stack') {
+    const h = Math.floor(Math.random() * 2) + 1;
+    for (let i = 1; i <= h; i++) addMesh('box', { x: obj.pos.x, y: obj.pos.y + i * 2, z: obj.pos.z }, '#00f5a0');
+    toast(`已堆叠 ${h} 层`);
+  } else {
+    const custom = customTools.find(t => t.id === activeTool);
+    if (custom) {
+      anims.push({ obj, toRot: { y: obj.rot.y + Math.PI / 2 }, toColor: '#00f5a0' });
+      toast(`已执行工作区工具「${custom.name}」`);
+    }
+  }
+}
+
+/* ====== 8. 面板操作、导出与循环 ====== */
+function selectObj(id) {
+  selectedId = id;
+  updateOutliner();
+  const o = objects.find(x => x.id === id);
+  if (!o) return;
+  px.value = o.pos.x; py.value = o.pos.y; pz.value = o.pos.z;
+  rx.value = Math.round(o.rot.x * 180 / Math.PI);
+  ry.value = Math.round(o.rot.y * 180 / Math.PI);
+  rz.value = Math.round(o.rot.z * 180 / Math.PI);
+  sx.value = o.scale.x.toFixed(1); sy.value = o.scale.y.toFixed(1); sz.value = o.scale.z.toFixed(1);
+  col.value = o.color;
+}
+
+function syncFromInputs() {
+  const o = objects.find(x => x.id === selectedId);
+  if (!o) return;
+  o.pos = { x: +px.value || 0, y: +py.value || 0, z: +pz.value || 0 };
+  o.rot = { x: (+rx.value || 0) * Math.PI / 180, y: (+ry.value || 0) * Math.PI / 180, z: (+rz.value || 0) * Math.PI / 180 };
+  o.scale = { x: Math.max(0.2, +sx.value || 1), y: Math.max(0.2, +sy.value || 1), z: Math.max(0.2, +sz.value || 1) };
+  o.color = col.value;
+  o.curRgb = hexToRgb(col.value);
+}
+
+function nudgeSelected(dx, dy, dz) {
+  const o = objects.find(x => x.id === selectedId);
+  if (!o) return;
+  o.pos.x += dx; o.pos.y += dy; o.pos.z += dz;
+  selectObj(o.id);
+}
+
+function deleteSelected() {
+  if (!selectedId) return;
+  objects = objects.filter(x => x.id !== selectedId);
+  selectedId = objects[0]?.id || null;
+  updateOutliner();
+}
+
+function clearAll() {
+  objects = [];
+  addMesh('box', { x: 0, y: 1, z: 0 }, '#00f0ff', 'INIT_CUBE');
+}
+
+function toggleWire() {
+  wireMode = !wireMode;
+  document.getElementById('wire-btn').textContent = `线框:${wireMode ? '开' : '关'}`;
+}
+
+function resetView() {
+  cam.yaw = 0.65; cam.pitch = 0.42; cam.dist = 16; cam.panX = 0; cam.panY = 0;
+}
+
+function updateOutliner() {
+  document.getElementById('cnt').textContent = objects.length;
+  document.getElementById('outliner').innerHTML = objects.map(o => `
+    <div class="out-item ${o.id === selectedId ? 'sel' : ''}" onclick="selectObj('${o.id}')">
+      <span>${o.name}</span>
+      <span style="width:8px; height:8px; border-radius:2px; background:${o.color};"></span>
+    </div>
+  `).join('');
+}
+
+function exportScene() {
+  const blob = new Blob([JSON.stringify(objects.map(o => ({ name: o.name, type: o.type, pos: o.pos, rot: o.rot, scale: o.scale, color: o.color })), null, 2)], { type: 'application/json' });
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = 'nexus_pure3d_scene.json';
+  a.click();
+  toast('已导出场景 JSON');
+}
+
+function toast(msg) {
+  const t = document.getElementById('toast');
+  t.textContent = msg;
+  t.classList.add('show');
+  clearTimeout(window.__tm);
+  window.__tm = setTimeout(() => t.classList.remove('show'), 1800);
+}
+
+function loop() {
+  stepAnims();
+  drawScene();
+  requestAnimationFrame(loop);
+}
+
+loadCustomTools();
+loop();
+</script>
+</body>
+</html>
