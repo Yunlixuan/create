@@ -1,0 +1,952 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>NEXUS OS // 工具工作区 · 智能工坊</title>
+<style>
+  :root {
+    --bg-deep: #04070d;
+    --bg-panel: rgba(10, 16, 28, 0.85);
+    --bg-card: rgba(16, 24, 42, 0.75);
+    --cyan: #00f0ff;
+    --purple: #9d4edd;
+    --emerald: #00f5a0;
+    --amber: #ffb703;
+    --rose: #ff4d6d;
+    --text-main: #e6f1ff;
+    --text-muted: #7a8fa6;
+    --border-subtle: rgba(157, 78, 221, 0.28);
+    --font-mono: 'JetBrains Mono', 'Fira Code', 'Consolas', monospace;
+    --font-sans: 'Inter', -apple-system, BlinkMacSystemFont, 'PingFang SC', 'Microsoft YaHei', sans-serif;
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    background-color: var(--bg-deep);
+    color: var(--text-main);
+    font-family: var(--font-sans);
+    min-height: 100vh;
+    overflow-x: hidden;
+    position: relative;
+  }
+
+  /* ====== 背景层 ====== */
+  .bg-grid {
+    position: fixed;
+    inset: 0;
+    z-index: 0;
+    pointer-events: none;
+    background-image:
+      linear-gradient(rgba(157, 78, 221, 0.06) 1px, transparent 1px),
+      linear-gradient(90deg, rgba(0, 240, 255, 0.06) 1px, transparent 1px);
+    background-size: 36px 36px;
+  }
+  .ambient {
+    position: fixed;
+    inset: 0;
+    z-index: 0;
+    pointer-events: none;
+    background:
+      radial-gradient(circle at 12% 20%, rgba(157, 78, 221, 0.14) 0%, transparent 45%),
+      radial-gradient(circle at 88% 18%, rgba(0, 240, 255, 0.12) 0%, transparent 42%),
+      radial-gradient(circle at 50% 90%, rgba(0, 245, 160, 0.07) 0%, transparent 45%);
+  }
+
+  /* ====== 布局外壳 ====== */
+  .shell {
+    position: relative;
+    z-index: 2;
+    max-width: 1520px;
+    margin: 0 auto;
+    padding: 16px 22px 28px;
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+    min-height: 100vh;
+  }
+
+  /* ====== 顶部栏 ====== */
+  .topbar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 12px 20px;
+    background: var(--bg-panel);
+    backdrop-filter: blur(16px);
+    border: 1px solid var(--border-subtle);
+    border-radius: 12px;
+    box-shadow: 0 0 24px rgba(157, 78, 221, 0.12);
+  }
+  .brand-area { display: flex; align-items: center; gap: 14px; }
+  .back-btn {
+    padding: 6px 12px;
+    border-radius: 6px;
+    background: rgba(0, 240, 255, 0.08);
+    border: 1px solid rgba(0, 240, 255, 0.35);
+    color: var(--cyan);
+    font-family: var(--font-mono);
+    font-size: 0.78rem;
+    text-decoration: none;
+    transition: 0.2s;
+  }
+  .back-btn:hover { background: rgba(0, 240, 255, 0.2); box-shadow: 0 0 12px rgba(0, 240, 255, 0.3); }
+  .page-title {
+    font-size: 1.15rem;
+    font-weight: 700;
+    letter-spacing: 1.5px;
+    background: linear-gradient(90deg, #fff, #e0c3fc, var(--cyan));
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+  }
+  .top-actions { display: flex; align-items: center; gap: 10px; }
+  .btn {
+    padding: 7px 14px;
+    border-radius: 6px;
+    border: 1px solid rgba(255,255,255,0.18);
+    background: rgba(255,255,255,0.06);
+    color: var(--text-main);
+    font-size: 0.8rem;
+    font-family: var(--font-mono);
+    cursor: pointer;
+    transition: all 0.2s;
+  }
+  .btn:hover { border-color: var(--cyan); background: rgba(0,240,255,0.12); }
+  .btn-primary {
+    background: linear-gradient(135deg, rgba(157,78,221,0.4), rgba(0,240,255,0.3));
+    border-color: var(--purple);
+    color: #fff;
+  }
+  .btn-primary:hover { box-shadow: 0 0 16px rgba(157,78,221,0.5); }
+  .btn-success {
+    background: rgba(0, 245, 160, 0.14);
+    border-color: var(--emerald);
+    color: var(--emerald);
+  }
+  .btn-success:hover { background: rgba(0, 245, 160, 0.25); }
+
+  /* ====== 工作区三栏主体 ====== */
+  .workspace-grid {
+    flex: 1;
+    display: grid;
+    grid-template-columns: 300px 1fr 330px;
+    gap: 16px;
+    align-items: start;
+  }
+
+  .panel {
+    background: var(--bg-panel);
+    backdrop-filter: blur(14px);
+    border: 1px solid rgba(255,255,255,0.1);
+    border-radius: 14px;
+    padding: 16px;
+    position: relative;
+    overflow: hidden;
+  }
+  .panel::before {
+    content: '';
+    position: absolute;
+    top: 0; left: 0; right: 0; height: 2px;
+    background: linear-gradient(90deg, transparent, var(--p-accent, var(--purple)), transparent);
+  }
+  .panel-title {
+    font-family: var(--font-mono);
+    font-size: 0.78rem;
+    letter-spacing: 1.2px;
+    color: var(--cyan);
+    margin-bottom: 12px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+  }
+
+  /* ====== 左栏：简介 & 模板库 ====== */
+  .intro-box {
+    background: rgba(157, 78, 221, 0.08);
+    border: 1px solid rgba(157, 78, 221, 0.25);
+    border-radius: 10px;
+    padding: 12px;
+    font-size: 0.8rem;
+    color: var(--text-muted);
+    line-height: 1.55;
+    margin-bottom: 14px;
+  }
+  .intro-box strong { color: #e0c3fc; }
+
+  .template-list { display: flex; flex-direction: column; gap: 9px; }
+  .tpl-card {
+    background: var(--bg-card);
+    border: 1px solid rgba(255,255,255,0.08);
+    border-radius: 10px;
+    padding: 11px 12px;
+    cursor: pointer;
+    transition: all 0.2s;
+  }
+  .tpl-card:hover {
+    border-color: var(--purple);
+    transform: translateX(3px);
+    box-shadow: 0 0 14px rgba(157, 78, 221, 0.22);
+  }
+  .tpl-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 4px; }
+  .tpl-name { font-size: 0.86rem; font-weight: 600; color: #fff; }
+  .tpl-tag {
+    font-family: var(--font-mono);
+    font-size: 0.64rem;
+    padding: 2px 6px;
+    border-radius: 4px;
+    background: rgba(0, 240, 255, 0.12);
+    color: var(--cyan);
+  }
+  .tpl-desc { font-size: 0.74rem; color: var(--text-muted); line-height: 1.4; }
+
+  /* ====== 中栏：四合一编辑器 ====== */
+  .meta-bar {
+    display: grid;
+    grid-template-columns: 1.4fr 1fr 1fr;
+    gap: 10px;
+    margin-bottom: 14px;
+  }
+  .field-group { display: flex; flex-direction: column; gap: 4px; }
+  .field-group label { font-family: var(--font-mono); font-size: 0.68rem; color: var(--text-muted); }
+  .field-input, .field-select {
+    background: rgba(4, 8, 16, 0.85);
+    border: 1px solid rgba(255,255,255,0.14);
+    border-radius: 6px;
+    padding: 7px 10px;
+    color: var(--text-main);
+    font-size: 0.82rem;
+    outline: none;
+  }
+  .field-input:focus, .field-select:focus { border-color: var(--cyan); }
+
+  /* 模式切换标签 */
+  .mode-tabs {
+    display: flex;
+    gap: 8px;
+    margin-bottom: 14px;
+    padding-bottom: 10px;
+    border-bottom: 1px solid rgba(255,255,255,0.08);
+    flex-wrap: wrap;
+  }
+  .tab-btn {
+    padding: 7px 14px;
+    border-radius: 8px;
+    background: rgba(255,255,255,0.04);
+    border: 1px solid rgba(255,255,255,0.1);
+    color: var(--text-muted);
+    font-family: var(--font-mono);
+    font-size: 0.76rem;
+    cursor: pointer;
+    transition: all 0.2s;
+  }
+  .tab-btn.active {
+    background: rgba(157, 78, 221, 0.22);
+    border-color: var(--purple);
+    color: #fff;
+    box-shadow: 0 0 12px rgba(157, 78, 221, 0.3);
+  }
+
+  .mode-pane { display: none; min-height: 360px; }
+  .mode-pane.active { display: block; }
+
+  /* 1. 积木拼装模式 */
+  .blocks-layout {
+    display: grid;
+    grid-template-columns: 1fr 1.25fr;
+    gap: 12px;
+  }
+  .block-palette, .block-canvas {
+    background: rgba(4, 8, 16, 0.7);
+    border: 1px dashed rgba(157, 78, 221, 0.35);
+    border-radius: 10px;
+    padding: 12px;
+    min-height: 340px;
+  }
+  .block-cat {
+    font-family: var(--font-mono);
+    font-size: 0.68rem;
+    color: var(--text-muted);
+    margin: 8px 0 6px;
+    letter-spacing: 1px;
+  }
+  .block-chip {
+    padding: 8px 10px;
+    border-radius: 7px;
+    margin-bottom: 6px;
+    font-size: 0.78rem;
+    font-weight: 500;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    transition: transform 0.15s;
+    border-left: 3px solid transparent;
+  }
+  .block-chip:hover { transform: translateX(3px); }
+  .block-event { background: rgba(255, 183, 3, 0.14); border-left-color: var(--amber); color: #ffe08a; }
+  .block-action { background: rgba(0, 240, 255, 0.14); border-left-color: var(--cyan); color: #b8f9ff; }
+  .block-fx { background: rgba(157, 78, 221, 0.18); border-left-color: var(--purple); color: #e9d2ff; }
+  .block-safety { background: rgba(0, 245, 160, 0.14); border-left-color: var(--emerald); color: #b3ffe0; }
+
+  .assembled-item {
+    padding: 9px 11px;
+    border-radius: 8px;
+    margin-bottom: 8px;
+    background: rgba(255,255,255,0.05);
+    border: 1px solid rgba(255,255,255,0.12);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    font-size: 0.8rem;
+  }
+  .rm-btn {
+    background: none; border: none; color: var(--rose);
+    cursor: pointer; font-size: 0.85rem; padding: 0 4px;
+  }
+
+  /* 2. 节点连线模式 */
+  .nodes-stage {
+    position: relative;
+    background: rgba(4, 8, 16, 0.78);
+    border: 1px solid rgba(0, 240, 255, 0.22);
+    border-radius: 10px;
+    padding: 24px 18px;
+    min-height: 340px;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    gap: 20px;
+  }
+  .node-flow {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    flex-wrap: wrap;
+  }
+  .node-box {
+    flex: 1;
+    min-width: 130px;
+    background: #0c1426;
+    border: 1.5px solid var(--n-color, var(--cyan));
+    border-radius: 10px;
+    padding: 12px;
+    box-shadow: 0 0 16px rgba(0, 240, 255, 0.1);
+  }
+  .node-type { font-family: var(--font-mono); font-size: 0.64rem; color: var(--n-color, var(--cyan)); margin-bottom: 4px; }
+  .node-label { font-size: 0.82rem; font-weight: 600; }
+  .node-arrow { color: var(--purple); font-weight: bold; font-size: 1.1rem; }
+
+  /* 3. 快捷预设表单模式 */
+  .form-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 14px;
+    background: rgba(4, 8, 16, 0.65);
+    border-radius: 10px;
+    padding: 16px;
+    border: 1px solid rgba(255,255,255,0.08);
+  }
+
+  /* 4. 代码编辑器模式 */
+  .code-editor {
+    width: 100%;
+    height: 340px;
+    background: #03060c;
+    border: 1px solid rgba(0, 240, 255, 0.28);
+    border-radius: 10px;
+    padding: 14px;
+    color: #9be8ff;
+    font-family: var(--font-mono);
+    font-size: 0.8rem;
+    line-height: 1.55;
+    resize: vertical;
+    outline: none;
+  }
+
+  /* ====== 右栏：校验器 & 工具库 ====== */
+  .validator-box {
+    background: rgba(4, 8, 16, 0.78);
+    border: 1px solid rgba(255,255,255,0.1);
+    border-radius: 10px;
+    padding: 12px;
+    margin-bottom: 14px;
+  }
+  .check-item {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    font-family: var(--font-mono);
+    font-size: 0.73rem;
+    padding: 5px 0;
+    border-bottom: 1px solid rgba(255,255,255,0.05);
+  }
+  .check-item:last-child { border-bottom: none; }
+  .badge-pass { color: var(--emerald); }
+  .badge-fail { color: var(--rose); }
+  .badge-warn { color: var(--amber); }
+
+  .saved-list { display: flex; flex-direction: column; gap: 8px; max-height: 360px; overflow-y: auto; }
+  .saved-item {
+    background: var(--bg-card);
+    border: 1px solid rgba(0, 245, 160, 0.2);
+    border-radius: 9px;
+    padding: 10px 11px;
+  }
+  .saved-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 4px; }
+  .saved-title { font-size: 0.84rem; font-weight: 600; color: #fff; }
+  .saved-actions { display: flex; gap: 6px; margin-top: 8px; }
+  .mini-btn {
+    padding: 3px 8px;
+    font-size: 0.68rem;
+    font-family: var(--font-mono);
+    border-radius: 4px;
+    border: 1px solid rgba(255,255,255,0.15);
+    background: rgba(255,255,255,0.05);
+    color: var(--text-main);
+    cursor: pointer;
+  }
+  .mini-btn:hover { border-color: var(--cyan); }
+  .mini-btn.del { color: var(--rose); border-color: rgba(255,77,109,0.35); }
+
+  /* ====== 弹窗 ====== */
+  .modal-bg {
+    position: fixed; inset: 0; z-index: 100;
+    background: rgba(2, 5, 10, 0.82); backdrop-filter: blur(8px);
+    display: none; align-items: center; justify-content: center; padding: 20px;
+  }
+  .modal-bg.active { display: flex; }
+  .modal-card {
+    width: min(560px, 100%);
+    background: #0b1324;
+    border: 1px solid var(--purple);
+    border-radius: 14px;
+    padding: 24px;
+    line-height: 1.6;
+  }
+
+  /* 通知 Toast */
+  .toast {
+    position: fixed; bottom: 24px; right: 24px; z-index: 200;
+    background: #0d1b2a;
+    border: 1px solid var(--emerald);
+    color: var(--emerald);
+    padding: 10px 18px;
+    border-radius: 8px;
+    font-family: var(--font-mono);
+    font-size: 0.8rem;
+    opacity: 0; transform: translateY(12px);
+    transition: all 0.25s; pointer-events: none;
+  }
+  .toast.show { opacity: 1; transform: translateY(0); }
+
+  @media (max-width: 1120px) {
+    .workspace-grid { grid-template-columns: 1fr; }
+  }
+</style>
+</head>
+<body>
+
+<div class="bg-grid"></div>
+<div class="ambient"></div>
+
+<div class="shell">
+  <!-- 顶部导航 -->
+  <header class="topbar">
+    <div class="brand-area">
+      <a href="./index.html" class="back-btn">← 返回总站</a>
+      <div>
+        <div class="page-title">TOOL FORGE // 工具工作区</div>
+        <div style="font-family:var(--font-mono); font-size:0.68rem; color:var(--text-muted);">
+          积木 · 节点 · 快捷预设 · 代码 四合一纯前端工坊
+        </div>
+      </div>
+    </div>
+    <div class="top-actions">
+      <button class="btn" onclick="openGuide()">📖 工作区介绍</button>
+      <button class="btn" onclick="exportAllTools()">⬇ 导出 JSON 工具包</button>
+      <button class="btn btn-primary" onclick="runValidation()">⚡ 安全校验</button>
+      <button class="btn btn-success" onclick="saveCurrentTool()">💾 保存至核心区</button>
+    </div>
+  </header>
+
+  <!-- 三栏主体 -->
+  <div class="workspace-grid">
+    <!-- 左栏：介绍 & 创作模板 -->
+    <aside class="panel" style="--p-accent:var(--purple);">
+      <div class="panel-title">
+        <span>01 // 工作区介绍与模板</span>
+        <span style="color:var(--text-muted);">PRESETS</span>
+      </div>
+      <div class="intro-box">
+        欢迎来到 <strong>智能工具工坊</strong>！你可以在这里用积木、表单或代码构建自定义 3D 建模工具。点击保存后，系统会自动进行<strong>合法性与死循环安全校验</strong>，并通过浏览器本地存储实时同步给<strong>核心部署区</strong>调用。
+      </div>
+      <div class="panel-title" style="margin-top:6px;"><span>快捷创作模板（点击载入）</span></div>
+      <div class="template-list" id="tpl-list"></div>
+    </aside>
+
+    <!-- 中栏：四合一编辑器 -->
+    <main class="panel" style="--p-accent:var(--cyan);">
+      <div class="panel-title">
+        <span>02 // 多模式工具构建器</span>
+        <span id="sync-status" style="color:var(--emerald);">● 实时同步中</span>
+      </div>
+
+      <!-- 工具基础信息 -->
+      <div class="meta-bar">
+        <div class="field-group">
+          <label>工具名称 TOOL NAME</label>
+          <input class="field-input" id="tool-name" value="面拓展生成器" placeholder="给你的工具起个名字">
+        </div>
+        <div class="field-group">
+          <label>触发事件 TRIGGER</label>
+          <select class="field-select" id="tool-trigger" onchange="syncFromForm()">
+            <option value="onFaceClick">点击立方体表面</option>
+            <option value="onCubeClick">点击整个立方体</option>
+            <option value="onGroundClick">点击超平坦地面</option>
+            <option value="onKeyPress">按下快捷键 [E]</option>
+          </select>
+        </div>
+        <div class="field-group">
+          <label>工具分类 CATEGORY</label>
+          <select class="field-select" id="tool-category">
+            <option value="建模建造">建模建造</option>
+            <option value="变换旋转">变换旋转</option>
+            <option value="材质色彩">材质色彩</option>
+            <option value="批量刷子">批量刷子</option>
+          </select>
+        </div>
+      </div>
+
+      <!-- 模式切换 Tabs -->
+      <div class="mode-tabs">
+        <button class="tab-btn active" onclick="switchMode('blocks', this)">🧱 积木拼装</button>
+        <button class="tab-btn" onclick="switchMode('nodes', this)">🔗 节点数据流</button>
+        <button class="tab-btn" onclick="switchMode('form', this)">🎛 快捷参数</button>
+        <button class="tab-btn" onclick="switchMode('code', this)">💻 代码沙盒</button>
+      </div>
+
+      <!-- 模式 1：积木拼装 -->
+      <section class="mode-pane active" id="pane-blocks">
+        <div class="blocks-layout">
+          <div class="block-palette">
+            <div class="block-cat">▸ 点击下方积木添加至右侧</div>
+            <div class="block-chip block-event" onclick="addBlock('event','获取被点击的面法线方向','getFaceNormal')">获取表面法线方向 <span>+</span></div>
+            <div class="block-chip block-action" onclick="addBlock('action','在相邻位置生成等大立方体','spawnCubeAdjacent')">生成等大立方体 <span>+</span></div>
+            <div class="block-chip block-action" onclick="addBlock('action','绕 Y 轴顺时针旋转 90°','rotateY90')">绕 Y 轴旋转 90° <span>+</span></div>
+            <div class="block-chip block-action" onclick="addBlock('action','向上堆叠随机高度(1~3层)','stackRandom')">随机高度堆叠 <span>+</span></div>
+            <div class="block-chip block-fx" onclick="addBlock('fx','切换为霓虹青发光材质','setNeonMaterial')">霓虹发光染色 <span>+</span></div>
+            <div class="block-chip block-fx" onclick="addBlock('fx','播放粒子爆发特效','emitParticles')">粒子爆发反馈 <span>+</span></div>
+            <div class="block-chip block-safety" onclick="addBlock('safety','检查网格碰撞边界','checkBounds')">网格边界保护 <span>+</span></div>
+          </div>
+          <div class="block-canvas">
+            <div class="block-cat" style="display:flex; justify-content:space-between;">
+              <span>▸ 当前工具逻辑栈</span>
+              <span style="cursor:pointer; color:var(--rose);" onclick="clearBlocks()">清空</span>
+            </div>
+            <div id="assembled-blocks"></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- 模式 2：节点数据流 -->
+      <section class="mode-pane" id="pane-nodes">
+        <div class="nodes-stage">
+          <div style="font-family:var(--font-mono); font-size:0.74rem; color:var(--text-muted);">
+            可视化工具执行管线（会随积木和参数实时更新）：
+          </div>
+          <div class="node-flow" id="node-flow-view"></div>
+        </div>
+      </section>
+
+      <!-- 模式 3：快捷参数表单 -->
+      <section class="mode-pane" id="pane-form">
+        <div class="form-grid">
+          <div class="field-group">
+            <label>生成/目标颜色 COLOR</label>
+            <input type="color" id="param-color" value="#00f0ff" style="width:100%; height:36px; background:none; border:1px solid rgba(255,255,255,0.2); border-radius:6px;" onchange="syncFromForm()">
+          </div>
+          <div class="field-group">
+            <label>旋转角度 ROTATION (度)</label>
+            <input class="field-input" type="number" id="param-angle" value="90" min="0" max="360" onchange="syncFromForm()">
+          </div>
+          <div class="field-group">
+            <label>缩放倍率 SCALE</label>
+            <input class="field-input" type="number" id="param-scale" value="1" min="0.2" max="5" step="0.1" onchange="syncFromForm()">
+          </div>
+          <div class="field-group">
+            <label>粒子特效反馈 FX</label>
+            <select class="field-select" id="param-fx" onchange="syncFromForm()">
+              <option value="true">开启全息粒子反馈</option>
+              <option value="false">关闭特效（省性能）</option>
+            </select>
+          </div>
+        </div>
+      </section>
+
+      <!-- 模式 4：代码沙盒 -->
+      <section class="mode-pane" id="pane-code">
+        <textarea class="code-editor" id="code-area" spellcheck="false" oninput="runValidation()"></textarea>
+      </section>
+    </main>
+
+    <!-- 右栏：合法性校验 & 已保存工具库 -->
+    <aside class="panel" style="--p-accent:var(--emerald);">
+      <div class="panel-title">
+        <span>03 // 合法性校验报告</span>
+        <span id="val-overall" class="badge-pass">PASS</span>
+      </div>
+      <div class="validator-box" id="validator-report"></div>
+
+      <div class="panel-title" style="margin-top:6px;">
+        <span>已保存工具库 (<span id="saved-count">0</span>)</span>
+        <span style="font-size:0.65rem; color:var(--text-muted);">localStorage</span>
+      </div>
+      <div class="saved-list" id="saved-tools-list"></div>
+    </aside>
+  </div>
+</div>
+
+<!-- 工作区介绍弹窗 -->
+<div class="modal-bg" id="guide-modal" onclick="if(event.target===this) this.classList.remove('active')">
+  <div class="modal-card">
+    <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px;">
+      <h3 style="color:var(--cyan);">📖 工具工作区使用指南</h3>
+      <button class="btn" onclick="document.getElementById('guide-modal').classList.remove('active')">关闭</button>
+    </div>
+    <p style="font-size:0.86rem; color:var(--text-muted);">
+      1. <strong>零门槛创作</strong>：直接点击左侧预设模板，或在“积木拼装”里点击积木即可自动生成标准核心区调用代码。<br>
+      2. <strong>安全沙盒校验</strong>：右侧会自动检测危险指令（如 <code>eval</code>、<code>fetch</code>、<code>while(true)</code> 等），防止编写的工具卡死或破坏核心区。<br>
+      3. <strong>无缝对接核心区</strong>：点击“保存至核心区”后，工具数据会存储在浏览器 <code>localStorage['NEXUS_CUSTOM_TOOLS']</code> 中，未来打开核心区即可直接加载使用！
+    </p>
+  </div>
+</div>
+
+<div class="toast" id="toast">✓ 操作成功</div>
+
+<script>
+const STORAGE_KEY = 'NEXUS_CUSTOM_TOOLS';
+
+/* ====== 内置创作模板 ====== */
+const TEMPLATES = [
+  {
+    name: '面拓展生成器',
+    category: '建模建造',
+    trigger: 'onFaceClick',
+    tag: '入门必选',
+    desc: '点击立方体任意表面，沿着法线方向再生成一个等大的立方体。',
+    color: '#00f0ff', angle: 0, scale: 1,
+    blocks: [
+      { type: 'event', label: '获取表面法线方向', fn: 'getFaceNormal' },
+      { type: 'action', label: '在相邻位置生成等大立方体', fn: 'spawnCubeAdjacent' },
+      { type: 'safety', label: '网格边界保护', fn: 'checkBounds' }
+    ]
+  },
+  {
+    name: '轴向旋转控制器',
+    category: '变换旋转',
+    trigger: 'onCubeClick',
+    tag: '变换',
+    desc: '点击任意立方体，让其绕 Y 轴顺时针精准旋转 90 度并触发粒子反馈。',
+    color: '#9d4edd', angle: 90, scale: 1,
+    blocks: [
+      { type: 'action', label: '绕 Y 轴顺时针旋转 90°', fn: 'rotateY90' },
+      { type: 'fx', label: '播放粒子爆发特效', fn: 'emitParticles' }
+    ]
+  },
+  {
+    name: '随机高度柱刷',
+    category: '批量刷子',
+    trigger: 'onGroundClick',
+    tag: '高效',
+    desc: '点击超平坦地面，自动向上堆叠 1~3 层随机高度方块，快速构建地形。',
+    color: '#00f5a0', angle: 0, scale: 1,
+    blocks: [
+      { type: 'action', label: '向上堆叠随机高度(1~3层)', fn: 'stackRandom' },
+      { type: 'safety', label: '网格边界保护', fn: 'checkBounds' }
+    ]
+  },
+  {
+    name: '霓虹染色笔',
+    category: '材质色彩',
+    trigger: 'onCubeClick',
+    tag: '美术',
+    desc: '点击立方体即刻切换为高亮霓虹发光材质，并伴随光效反馈。',
+    color: '#ff4d6d', angle: 0, scale: 1,
+    blocks: [
+      { type: 'fx', label: '切换为霓虹青发光材质', fn: 'setNeonMaterial' },
+      { type: 'fx', label: '播放粒子爆发特效', fn: 'emitParticles' }
+    ]
+  }
+];
+
+let currentBlocks = [...TEMPLATES[0].blocks];
+
+/* ====== 初始化模板列表 ====== */
+function renderTemplates() {
+  const el = document.getElementById('tpl-list');
+  el.innerHTML = TEMPLATES.map((t, i) => `
+    <div class="tpl-card" onclick="loadTemplate(${i})">
+      <div class="tpl-head">
+        <span class="tpl-name">${t.name}</span>
+        <span class="tpl-tag">${t.tag}</span>
+      </div>
+      <div class="tpl-desc">${t.desc}</div>
+    </div>
+  `).join('');
+}
+
+function loadTemplate(idx) {
+  const t = TEMPLATES[idx];
+  document.getElementById('tool-name').value = t.name;
+  document.getElementById('tool-category').value = t.category;
+  document.getElementById('tool-trigger').value = t.trigger;
+  document.getElementById('param-color').value = t.color;
+  document.getElementById('param-angle').value = t.angle;
+  document.getElementById('param-scale').value = t.scale;
+  currentBlocks = [...t.blocks];
+  renderBlocks();
+  syncCodeFromBlocks();
+  showToast(`已载入模板：${t.name}`);
+}
+
+/* ====== 模式切换 ====== */
+function switchMode(mode, btn) {
+  document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+  document.querySelectorAll('.mode-pane').forEach(p => p.classList.remove('active'));
+  btn.classList.add('active');
+  document.getElementById('pane-' + mode).classList.add('active');
+  if (mode === 'nodes') renderNodes();
+}
+
+/* ====== 积木操作 ====== */
+function addBlock(type, label, fn) {
+  currentBlocks.push({ type, label, fn });
+  renderBlocks();
+  syncCodeFromBlocks();
+}
+
+function removeBlock(i) {
+  currentBlocks.splice(i, 1);
+  renderBlocks();
+  syncCodeFromBlocks();
+}
+
+function clearBlocks() {
+  currentBlocks = [];
+  renderBlocks();
+  syncCodeFromBlocks();
+}
+
+function renderBlocks() {
+  const el = document.getElementById('assembled-blocks');
+  if (currentBlocks.length === 0) {
+    el.innerHTML = `<div style="color:var(--text-muted); font-size:0.78rem; padding:20px; text-align:center;">暂无积木，请从左侧点击添加</div>`;
+    return;
+  }
+  el.innerHTML = currentBlocks.map((b, i) => `
+    <div class="assembled-item">
+      <span><strong style="color:var(--cyan);">${i + 1}.</strong> ${b.label}</span>
+      <button class="rm-btn" onclick="removeBlock(${i})">✕</button>
+    </div>
+  `).join('');
+  renderNodes();
+}
+
+/* ====== 节点视图渲染 ====== */
+function renderNodes() {
+  const view = document.getElementById('node-flow-view');
+  const triggerText = document.getElementById('tool-trigger').selectedOptions[0].text;
+  let html = `
+    <div class="node-box" style="--n-color:var(--amber);">
+      <div class="node-type">TRIGGER</div>
+      <div class="node-label">${triggerText}</div>
+    </div>
+  `;
+  currentBlocks.forEach(b => {
+    const color = b.type === 'fx' ? 'var(--purple)' : b.type === 'safety' ? 'var(--emerald)' : 'var(--cyan)';
+    html += `<span class="node-arrow">➔</span>
+    <div class="node-box" style="--n-color:${color};">
+      <div class="node-type">${b.type.toUpperCase()}</div>
+      <div class="node-label">${b.label}</div>
+    </div>`;
+  });
+  view.innerHTML = html;
+}
+
+/* ====== 表单 / 积木 -> 自动生成沙盒代码 ====== */
+function syncFromForm() {
+  syncCodeFromBlocks();
+}
+
+function syncCodeFromBlocks() {
+  const trigger = document.getElementById('tool-trigger').value;
+  const color = document.getElementById('param-color').value;
+  const angle = document.getElementById('param-angle').value;
+  const scale = document.getElementById('param-scale').value;
+  const fx = document.getElementById('param-fx').value === 'true';
+
+  const bodyLines = currentBlocks.map(b => {
+    switch (b.fn) {
+      case 'getFaceNormal': return `  const normal = ctx.getHitFaceNormal();`;
+      case 'spawnCubeAdjacent': return `  ctx.spawnCube({ offset: normal || [0,1,0], scale: ${scale}, color: '${color}' });`;
+      case 'rotateY90': return `  ctx.rotateTarget({ y: ${angle || 90} });`;
+      case 'stackRandom': return `  const h = Math.floor(Math.random() * 3) + 1;\n  for (let i = 0; i < h; i++) ctx.spawnCube({ offset: [0, i, 0], color: '${color}' });`;
+      case 'setNeonMaterial': return `  ctx.setMaterial({ color: '${color}', emissive: true });`;
+      case 'emitParticles': return fx ? `  ctx.emitParticles({ color: '${color}', count: 24 });` : `  // 粒子已关闭`;
+      case 'checkBounds': return `  if (!ctx.isInsideWorldBounds()) return { cancelled: true };`;
+      default: return `  // 自定义步骤: ${b.fn}`;
+    }
+  }).join('\n');
+
+  const code = `/**
+ * NEXUS CORE TOOL SCRIPT
+ * 触发事件: ${trigger}
+ */
+function executeTool(ctx) {
+${bodyLines || '  // 请添加积木或编写核心逻辑'}
+  return { ok: true };
+}`;
+  document.getElementById('code-area').value = code;
+  renderNodes();
+  runValidation();
+}
+
+/* ====== 安全合法性校验引擎 ====== */
+function runValidation() {
+  const code = document.getElementById('code-area').value;
+  const checks = [
+    { name: '包含标准入口 executeTool', pass: /function\s+executeTool\s*\(/.test(code) },
+    { name: '无危险 eval / Function 调用', pass: !/\beval\s*\(|new\s+Function/.test(code) },
+    { name: '无越权网络/Cookie 访问', pass: !/\bfetch\s*\(|XMLHttpRequest|document\.cookie/.test(code) },
+    { name: '无明显死循环风险', pass: !/while\s*\(\s*true\s*\)|for\s*\(\s*;\s*;\s*\)/.test(code) },
+    { name: '语法括号成对闭合', pass: checkBrackets(code) }
+  ];
+
+  const allPass = checks.every(c => c.pass);
+  const overall = document.getElementById('val-overall');
+  overall.textContent = allPass ? 'PASS 合法' : 'BLOCKED 异常';
+  overall.className = allPass ? 'badge-pass' : 'badge-fail';
+
+  document.getElementById('validator-report').innerHTML = checks.map(c => `
+    <div class="check-item">
+      <span>${c.name}</span>
+      <span class="${c.pass ? 'badge-pass' : 'badge-fail'}">${c.pass ? '✓ 通过' : '✕ 风险'}</span>
+    </div>
+  `).join('');
+
+  return allPass;
+}
+
+function checkBrackets(str) {
+  let count = 0;
+  for (const ch of str) {
+    if (ch === '{') count++;
+    else if (ch === '}') count--;
+    if (count < 0) return false;
+  }
+  return count === 0;
+}
+
+/* ====== 保存与管理工具库 ====== */
+function getSavedTools() {
+  try { return JSON.parse(localStorage.getItem(STORAGE_KEY) || '[]'); }
+  catch { return []; }
+}
+
+function saveCurrentTool() {
+  if (!runValidation()) {
+    showToast('⚠ 校验未通过，请修复右侧红色风险项', true);
+    return;
+  }
+  const name = document.getElementById('tool-name').value.trim() || '未命名工具';
+  const tool = {
+    id: 'tool_' + Date.now(),
+    name,
+    category: document.getElementById('tool-category').value,
+    trigger: document.getElementById('tool-trigger').value,
+    code: document.getElementById('code-area').value,
+    createdAt: new Date().toLocaleTimeString()
+  };
+  const list = getSavedTools();
+  list.unshift(tool);
+  localStorage.setItem(STORAGE_KEY, JSON.stringify(list));
+  renderSavedTools();
+  showToast(`✓ 工具「${name}」已保存，核心区可直接调用`);
+}
+
+function deleteTool(id) {
+  const list = getSavedTools().filter(t => t.id !== id);
+  localStorage.setItem(STORAGE_KEY, JSON.stringify(list));
+  renderSavedTools();
+  showToast('已删除工具');
+}
+
+function loadSavedTool(id) {
+  const t = getSavedTools().find(item => item.id === id);
+  if (!t) return;
+  document.getElementById('tool-name').value = t.name;
+  document.getElementById('tool-category').value = t.category;
+  document.getElementById('tool-trigger').value = t.trigger;
+  document.getElementById('code-area').value = t.code;
+  runValidation();
+  showToast(`已载入「${t.name}」到代码编辑区`);
+}
+
+function renderSavedTools() {
+  const list = getSavedTools();
+  document.getElementById('saved-count').textContent = list.length;
+  const el = document.getElementById('saved-tools-list');
+  if (list.length === 0) {
+    el.innerHTML = `<div style="color:var(--text-muted); font-size:0.78rem; text-align:center; padding:18px;">暂无已保存工具</div>`;
+    return;
+  }
+  el.innerHTML = list.map(t => `
+    <div class="saved-item">
+      <div class="saved-head">
+        <span class="saved-title">${t.name}</span>
+        <span class="tpl-tag">${t.category}</span>
+      </div>
+      <div style="font-size:0.7rem; color:var(--text-muted); font-family:var(--font-mono);">
+        触发: ${t.trigger} · ${t.createdAt}
+      </div>
+      <div class="saved-actions">
+        <button class="mini-btn" onclick="loadSavedTool('${t.id}')">编辑</button>
+        <button class="mini-btn del" onclick="deleteTool('${t.id}')">删除</button>
+      </div>
+    </div>
+  `).join('');
+}
+
+function exportAllTools() {
+  const blob = new Blob([JSON.stringify(getSavedTools(), null, 2)], { type: 'application/json' });
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = 'nexus_tools_pack.json';
+  a.click();
+  showToast('已导出 JSON 工具包');
+}
+
+function openGuide() {
+  document.getElementById('guide-modal').classList.add('active');
+}
+
+function showToast(msg, isErr = false) {
+  const t = document.getElementById('toast');
+  t.textContent = msg;
+  t.style.borderColor = isErr ? 'var(--rose)' : 'var(--emerald)';
+  t.style.color = isErr ? 'var(--rose)' : 'var(--emerald)';
+  t.classList.add('show');
+  clearTimeout(window.__toastTimer);
+  window.__toastTimer = setTimeout(() => t.classList.remove('show'), 2600);
+}
+
+/* ====== 启动 ====== */
+renderTemplates();
+renderBlocks();
+syncCodeFromBlocks();
+renderSavedTools();
+</script>
+</body>
+</html>
