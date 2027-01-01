@@ -1,0 +1,639 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>NEXUS OS // 蓝图与体检场 · 多地图版</title>
+<style>
+  :root {
+    --bg: #050812;
+    --panel: rgba(9, 16, 30, 0.92);
+    --card: rgba(17, 29, 52, 0.88);
+    --cyan: #00f0ff;
+    --purple: #9d4edd;
+    --emerald: #00f5a0;
+    --amber: #ffb703;
+    --rose: #ff4d6d;
+    --text: #e6f1ff;
+    --muted: #8398b2;
+    --border: rgba(0, 240, 255, 0.24);
+    --mono: 'JetBrains Mono', 'Fira Code', 'Consolas', monospace;
+    --sans: 'Inter', -apple-system, BlinkMacSystemFont, 'PingFang SC', 'Microsoft YaHei', sans-serif;
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    background:
+      radial-gradient(circle at 12% 15%, rgba(0, 240, 255, 0.14), transparent 42%),
+      radial-gradient(circle at 88% 85%, rgba(0, 245, 160, 0.12), transparent 48%),
+      var(--bg);
+    color: var(--text); font-family: var(--sans); min-height: 100dvh; padding: 12px;
+  }
+
+  .wrap { max-width: 1320px; margin: 0 auto; display: flex; flex-direction: column; gap: 12px; }
+
+  .topbar {
+    background: var(--panel); border: 1px solid var(--border); border-radius: 12px;
+    padding: 10px 14px; display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap;
+    backdrop-filter: blur(12px);
+  }
+  .brand { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+  .nav-link {
+    padding: 5px 10px; border-radius: 7px; font-family: var(--mono); font-size: 0.72rem;
+    text-decoration: none; border: 1px solid rgba(0, 240, 255, 0.35); color: var(--cyan);
+    background: rgba(0, 240, 255, 0.08);
+  }
+  .nav-link.core { border-color: rgba(0, 245, 160, 0.45); color: var(--emerald); background: rgba(0, 245, 160, 0.08); }
+  .nav-link.ws { border-color: rgba(157, 78, 221, 0.5); color: #e0c3fc; background: rgba(157, 78, 221, 0.1); }
+  .title { font-weight: 700; font-size: 0.92rem; letter-spacing: 0.5px; }
+
+  .grid3 { display: grid; grid-template-columns: 1.08fr 1.02fr 0.95fr; gap: 12px; }
+  @media (max-width: 1060px) { .grid3 { grid-template-columns: 1fr; } }
+
+  .card {
+    background: var(--panel); border: 1px solid rgba(255,255,255,0.11); border-radius: 12px;
+    padding: 13px; display: flex; flex-direction: column; gap: 10px; backdrop-filter: blur(12px);
+  }
+  .card-title {
+    font-family: var(--mono); font-size: 0.74rem; color: var(--cyan); letter-spacing: 0.6px;
+    display: flex; justify-content: space-between; align-items: center;
+    padding-bottom: 8px; border-bottom: 1px solid rgba(255,255,255,0.08);
+  }
+
+  .target-box {
+    background: rgba(0, 240, 255, 0.06); border: 1px solid rgba(0, 240, 255, 0.24);
+    border-radius: 9px; padding: 9px; display: flex; flex-direction: column; gap: 6px;
+  }
+  .risk-note {
+    font-size: 0.68rem; color: var(--amber); background: rgba(255, 183, 3, 0.1);
+    border: 1px solid rgba(255, 183, 3, 0.28); border-radius: 6px; padding: 5px 8px; line-height: 1.35;
+  }
+  .risk-note.safe {
+    color: var(--emerald); background: rgba(0, 245, 160, 0.08); border-color: rgba(0, 245, 160, 0.28);
+  }
+
+  .bp-item {
+    background: var(--card); border: 1px solid rgba(255,255,255,0.12); border-radius: 9px;
+    padding: 9px 10px; display: flex; flex-direction: column; gap: 4px;
+  }
+  .bp-head { display: flex; justify-content: space-between; align-items: center; gap: 6px; }
+  .bp-name { font-weight: 700; font-size: 0.78rem; color: #fff; }
+  .bp-desc { font-size: 0.68rem; color: var(--muted); line-height: 1.35; }
+
+  .btn {
+    padding: 5px 9px; border-radius: 7px; border: 1px solid rgba(255,255,255,0.16);
+    background: rgba(255,255,255,0.06); color: var(--text); font-family: var(--mono); font-size: 0.68rem;
+    cursor: pointer; transition: 0.15s; white-space: nowrap;
+  }
+  .btn:hover { border-color: var(--cyan); background: rgba(0, 240, 255, 0.14); }
+  .btn.primary { border-color: var(--emerald); background: rgba(0, 245, 160, 0.18); color: var(--emerald); font-weight: 600; }
+  .btn.amber { border-color: var(--amber); background: rgba(255, 183, 3, 0.16); color: var(--amber); }
+
+  .stats { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; }
+  .stat-box {
+    background: var(--card); border: 1px solid rgba(255,255,255,0.1); border-radius: 8px;
+    padding: 8px; text-align: center;
+  }
+  .stat-num { font-family: var(--mono); font-size: 0.98rem; font-weight: 700; color: var(--cyan); }
+  .stat-lbl { font-size: 0.63rem; color: var(--muted); margin-top: 2px; }
+
+  .report-box {
+    background: rgba(5, 11, 22, 0.92); border: 1px solid rgba(255,255,255,0.12);
+    border-radius: 8px; padding: 9px; font-family: var(--mono); font-size: 0.67rem;
+    display: flex; flex-direction: column; gap: 4px; min-height: 92px; line-height: 1.4;
+  }
+  .ok { color: var(--emerald); }
+  .warn { color: var(--amber); }
+
+  .field { display: flex; flex-direction: column; gap: 4px; }
+  .field label { font-family: var(--mono); font-size: 0.64rem; color: var(--muted); }
+  .sel, .inp {
+    width: 100%; background: rgba(4, 9, 18, 0.94); border: 1px solid rgba(255,255,255,0.15);
+    border-radius: 7px; padding: 6px 8px; color: #fff; font-size: 0.74rem; outline: none;
+  }
+  .sel:focus, .inp:focus { border-color: var(--cyan); }
+  .msg { font-family: var(--mono); font-size: 0.72rem; min-height: 18px; color: var(--emerald); }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header class="topbar">
+    <div class="brand">
+      <a href="./index.html" class="nav-link">← 总站</a>
+      <a href="./core_3d.html" class="nav-link core">✦ 核心部署区</a>
+      <a href="./workspace.html" class="nav-link ws">🛠 工具工作区</a>
+      <span class="title">BLUEPRINT & AUDIT // 多地图蓝图与体检场</span>
+    </div>
+    <div style="display:flex; gap:6px; flex-wrap:wrap;">
+      <button class="btn" onclick="reloadAll(true)">↻ 刷新全部地图</button>
+      <button class="btn" onclick="exportBundle()">导出全地图+工具</button>
+      <button class="btn" onclick="document.getElementById('import-file').click()">导入备份</button>
+      <input type="file" id="import-file" accept=".json" style="display:none" onchange="importBundle(event)">
+    </div>
+  </header>
+
+  <div class="grid3">
+    <!-- 第1栏：蓝图导入目标选择 + 快捷蓝图 -->
+    <section class="card">
+      <div class="card-title">
+        <span>01 // 蓝图导入方式</span>
+        <span style="color:var(--emerald);">防误覆盖</span>
+      </div>
+
+      <div class="target-box">
+        <div class="field">
+          <label>导入到哪个文件？</label>
+          <select class="sel" id="import-mode-sel" onchange="onImportModeChange()">
+            <option value="__NEW__">＋ 新建一个独立新地图后导入（推荐，不碰现有作品）</option>
+          </select>
+        </div>
+        <div class="field" id="new-map-name-wrap">
+          <label>新地图名称（可留空自动编号）</label>
+          <input class="inp" id="new-map-name-inp" type="text" placeholder="例如：瞭望塔实验图">
+        </div>
+        <div class="risk-note safe" id="risk-banner">
+          安全模式：将自动创建一份新地图文件并写入蓝图，你现有的所有地图作品保持原样。
+        </div>
+      </div>
+
+      <div class="bp-item">
+        <div class="bp-head">
+          <span class="bp-name">瞭望塔 + 环绕岗哨</span>
+          <button class="btn primary" onclick="applyBlueprint('watchtower')">执行导入</button>
+        </div>
+        <div class="bp-desc">中心生成 3 层立方体塔楼，外围生成 6 个金字塔岗哨（共 9 个物体）。</div>
+      </div>
+
+      <div class="bp-item">
+        <div class="bp-head">
+          <span class="bp-name">双色网格广场</span>
+          <button class="btn primary" onclick="applyBlueprint('plaza')">执行导入</button>
+        </div>
+        <div class="bp-desc">铺设 3×3 交错色彩地基阵，适合测试双轴拖动与格点磁吸（共 9 个物体）。</div>
+      </div>
+
+      <div class="bp-item">
+        <div class="bp-head">
+          <span class="bp-name">六棱柱祭坛阵</span>
+          <button class="btn primary" onclick="applyBlueprint('altar')">执行导入</button>
+        </div>
+        <div class="bp-desc">四角六棱柱 + 中央八面体核心，可直接配合工具叠加（共 5 个物体）。</div>
+      </div>
+    </section>
+
+    <!-- 第2栏：按编号选择地图做体检 & 一键修复 -->
+    <section class="card">
+      <div class="card-title">
+        <span>02 // 指定地图体检 & 修复</span>
+        <span style="cursor:pointer; color:var(--cyan);" onclick="refreshAudit()">↻ 重新扫描</span>
+      </div>
+
+      <div class="field">
+        <label>选择要检查的地图编号/文件</label>
+        <select class="sel" id="audit-map-sel" onchange="refreshAudit()"></select>
+      </div>
+
+      <div class="stats">
+        <div class="stat-box"><div class="stat-num" id="st-total">0</div><div class="stat-lbl">本图物体数</div></div>
+        <div class="stat-box"><div class="stat-num" id="st-float" style="color:var(--amber);">0</div><div class="stat-lbl">未贴地 (y&gt;0.05)</div></div>
+        <div class="stat-box"><div class="stat-num" id="st-close" style="color:var(--purple);">0</div><div class="stat-lbl">距离过近</div></div>
+      </div>
+
+      <div class="report-box" id="audit-report"></div>
+
+      <div style="display:flex; gap:6px; flex-wrap:wrap;">
+        <button class="btn amber" onclick="groundSelectedMap()">一键本图全部贴地 (y=0)</button>
+        <button class="btn" onclick="spreadSelectedMap()">一键错开本图重叠</button>
+        <button class="btn primary" onclick="jumpToCoreWithMap('audit')">在核心区打开此图</button>
+      </div>
+    </section>
+
+    <!-- 第3栏：按编号查看地图 + 共享工具效果预览 -->
+    <section class="card">
+      <div class="card-title">
+        <span>03 // 共享工具沙盒预览</span>
+        <span style="cursor:pointer; color:var(--cyan);" onclick="loadToolsPreview()">↻ 同步工具</span>
+      </div>
+
+      <div class="field">
+        <label>参考目标地图（按编号）</label>
+        <select class="sel" id="preview-map-sel" onchange="previewSelectedTool()"></select>
+      </div>
+
+      <div class="field">
+        <label>选择工作区工具</label>
+        <select class="sel" id="tool-sel" onchange="previewSelectedTool()"></select>
+      </div>
+
+      <div class="report-box" id="tool-preview">选择工作区工具查看将生成的点位与步骤。</div>
+
+      <div style="font-size:0.68rem; color:var(--muted); line-height:1.4;">
+        提示：所有地图共享工作区工具库。导入或修复后点“在核心区打开此图”，核心区会自动切到对应地图。
+      </div>
+    </section>
+  </div>
+
+  <div class="msg" id="msg"></div>
+</div>
+
+<script>
+const MAPS_KEY = 'NEXUS_MAPS_V9';
+const ACTIVE_MAP_KEY = 'NEXUS_ACTIVE_MAP_ID_V9';
+const LEGACY_SCENE_V8 = 'NEXUS_CORE3D_SCENE_V8';
+const LEGACY_SCENE_V7 = 'NEXUS_CORE3D_SCENE_V7';
+const TOOLS_KEY = 'NEXUS_CUSTOM_TOOLS';
+
+let mapsList = [];
+
+function normalizeMaps(rawMaps) {
+  if (Array.isArray(rawMaps) && rawMaps.length > 0) {
+    return rawMaps.map((m, idx) => ({
+      id: m.id || ('map_' + (idx + 1)),
+      title: (m.title && String(m.title).trim()) || `地图 #${idx + 1}`,
+      items: Array.isArray(m.items) ? m.items : [],
+      selectedId: m.selectedId || (Array.isArray(m.items) && m.items[0]?.id) || null,
+      history: Array.isArray(m.history) && m.history.length ? m.history : [JSON.stringify(Array.isArray(m.items) ? m.items : [])],
+      historyIndex: typeof m.historyIndex === 'number' ? m.historyIndex : 0
+    }));
+  }
+  try {
+    const leg = localStorage.getItem(LEGACY_SCENE_V8) || localStorage.getItem(LEGACY_SCENE_V7);
+    if (leg) {
+      const parsed = JSON.parse(leg);
+      if (Array.isArray(parsed) && parsed.length > 0) {
+        return [{
+          id: 'map_1',
+          title: '地图 #1',
+          items: parsed,
+          selectedId: parsed[0]?.id || null,
+          history: [JSON.stringify(parsed)],
+          historyIndex: 0
+        }];
+      }
+    }
+  } catch {}
+  const initItem = [makeItem('box', 'INIT_CUBE', 0, 0, 0, '#00f0ff', 1)];
+  return [{
+    id: 'map_1',
+    title: '地图 #1',
+    items: initItem,
+    selectedId: initItem[0].id,
+    history: [JSON.stringify(initItem)],
+    historyIndex: 0
+  }];
+}
+
+function loadMaps() {
+  try {
+    mapsList = normalizeMaps(JSON.parse(localStorage.getItem(MAPS_KEY) || 'null'));
+  } catch {
+    mapsList = normalizeMaps(null);
+  }
+}
+
+function saveMaps(activeId = null) {
+  try {
+    localStorage.setItem(MAPS_KEY, JSON.stringify(mapsList));
+    const targetId = activeId || localStorage.getItem(ACTIVE_MAP_KEY) || mapsList[0]?.id;
+    if (targetId && mapsList.some(m => m.id === targetId)) {
+      localStorage.setItem(ACTIVE_MAP_KEY, targetId);
+      const cur = mapsList.find(m => m.id === targetId);
+      const s = JSON.stringify(cur.items || []);
+      localStorage.setItem(LEGACY_SCENE_V8, s);
+      localStorage.setItem(LEGACY_SCENE_V7, s);
+    }
+  } catch {}
+}
+
+function makeItem(type, name, x, y, z, color, sy = 1) {
+  return {
+    id: 'p_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6),
+    name, type,
+    pos: { x, y, z },
+    rot: { x: 0, y: 0, z: 0 },
+    scale: { x: 1, y: sy, z: 1 },
+    color, opacity: 0.85,
+    initSnapshot: { name, pos: { x, y, z }, rot: { x: 0, y: 0, z: 0 }, scale: { x: 1, y: sy, z: 1 }, color, opacity: 0.85 }
+  };
+}
+
+function buildBlueprintItems(kind) {
+  const list = [];
+  if (kind === 'watchtower') {
+    list.push(makeItem('box', 'TOWER_BASE', 0, 0, 0, '#00f0ff', 1));
+    list.push(makeItem('box', 'TOWER_MID', 0, 2, 0, '#00f0ff', 1));
+    list.push(makeItem('box', 'TOWER_TOP', 0, 4, 0, '#00f5a0', 1));
+    for (let i = 0; i < 6; i++) {
+      const a = (i * Math.PI * 2) / 6;
+      list.push(makeItem('pyramid', `GUARD_${i + 1}`, +(Math.cos(a) * 4.5).toFixed(2), 0, +(Math.sin(a) * 4.5).toFixed(2), '#9d4edd', 1));
+    }
+  } else if (kind === 'plaza') {
+    let idx = 1;
+    for (let r = -1; r <= 1; r++) {
+      for (let c = -1; c <= 1; c++) {
+        const col = (r + c) % 2 === 0 ? '#00f0ff' : '#9d4edd';
+        list.push(makeItem('box', `TILE_${idx++}`, c * 2.4, 0, r * 2.4, col, 0.5));
+      }
+    }
+  } else {
+    list.push(makeItem('octa', 'ALTAR_CORE', 0, 0, 0, '#00f5a0', 1.2));
+    const corners = [[-3, -3], [3, -3], [-3, 3], [3, 3]];
+    corners.forEach(([x, z], i) => {
+      list.push(makeItem('prism6', `PILLAR_${i + 1}`, x, 0, z, '#00f0ff', 1.2));
+    });
+  }
+  return list;
+}
+
+function populateMapSelectors(preferredAuditId = null) {
+  const modeSel = document.getElementById('import-mode-sel');
+  const prevMode = modeSel.value;
+  modeSel.innerHTML =
+    `<option value="__NEW__">＋ 新建一个独立新地图后导入（推荐，不碰现有作品）</option>` +
+    mapsList.map((m, idx) => `<option value="${m.id}">覆盖第 ${idx + 1} 个现有作品：${esc(m.title)}（${(m.items || []).length} 个物体）</option>`).join('');
+  if (prevMode && (prevMode === '__NEW__' || mapsList.some(m => m.id === prevMode))) {
+    modeSel.value = prevMode;
+  } else {
+    modeSel.value = '__NEW__';
+  }
+  onImportModeChange();
+
+  const activeSaved = preferredAuditId || localStorage.getItem(ACTIVE_MAP_KEY);
+  const auditSel = document.getElementById('audit-map-sel');
+  const prevAudit = activeSaved && mapsList.some(m => m.id === activeSaved) ? activeSaved : auditSel.value;
+  auditSel.innerHTML = mapsList.map((m, idx) =>
+    `<option value="${m.id}">#${idx + 1} · ${esc(m.title)}（${(m.items || []).length} 个物体）</option>`
+  ).join('');
+  if (prevAudit && mapsList.some(m => m.id === prevAudit)) auditSel.value = prevAudit;
+
+  const prevSel = document.getElementById('preview-map-sel');
+  const prevVal = prevSel.value;
+  prevSel.innerHTML = mapsList.map((m, idx) =>
+    `<option value="${m.id}">#${idx + 1} · ${esc(m.title)}</option>`
+  ).join('');
+  if (prevVal && mapsList.some(m => m.id === prevVal)) prevSel.value = prevVal;
+  else prevSel.value = auditSel.value;
+}
+
+function onImportModeChange() {
+  const mode = document.getElementById('import-mode-sel').value;
+  const nameWrap = document.getElementById('new-map-name-wrap');
+  const banner = document.getElementById('risk-banner');
+  if (mode === '__NEW__') {
+    nameWrap.style.display = 'flex';
+    banner.className = 'risk-note safe';
+    banner.textContent = '安全模式：将自动创建一份新地图文件并写入蓝图，你现有的所有地图作品保持原样。';
+  } else {
+    nameWrap.style.display = 'none';
+    const idx = mapsList.findIndex(m => m.id === mode);
+    const target = mapsList[idx];
+    banner.className = 'risk-note';
+    banner.textContent = `⚠ 覆盖风险提示：蓝图将直接替换第 ${idx + 1} 个作品「${target ? target.title : mode}」内原有物体（历史记录已备份，可在核心区点“↩ 上一步”尝试撤回）。`;
+  }
+}
+
+function applyBlueprint(kind) {
+  const mode = document.getElementById('import-mode-sel').value;
+  const newItems = buildBlueprintItems(kind);
+  const labelMap = { watchtower: '瞭望塔 + 环绕岗哨', plaza: '双色网格广场', altar: '六棱柱祭坛阵' };
+
+  if (mode === '__NEW__') {
+    const customTitle = document.getElementById('new-map-name-inp').value.trim();
+    const title = customTitle || `${labelMap[kind]} #${mapsList.length + 1}`;
+    const id = 'map_' + Date.now().toString(36) + '_' + Math.random().toString(36).slice(2, 5);
+    const newDoc = {
+      id,
+      title,
+      items: newItems,
+      selectedId: newItems[0]?.id || null,
+      history: [JSON.stringify(newItems)],
+      historyIndex: 0
+    };
+    mapsList.push(newDoc);
+    saveMaps(id);
+    populateMapSelectors(id);
+    refreshAudit();
+    previewSelectedTool();
+    document.getElementById('new-map-name-inp').value = '';
+    setMsg(`已新建独立地图「${title}」并载入蓝图（共 ${newItems.length} 个物体），其他地图不受影响`);
+    return;
+  }
+
+  const idx = mapsList.findIndex(m => m.id === mode);
+  if (idx < 0) return;
+  const target = mapsList[idx];
+  const confirmed = window.confirm(
+    `确定要将蓝图「${labelMap[kind]}」导入并覆盖第 ${idx + 1} 个现有作品「${target.title}」吗？\n原有 ${target.items?.length || 0} 个物体将被替换为新蓝图内容。`
+  );
+  if (!confirmed) {
+    setMsg('已取消覆盖导入，现有作品未改动');
+    return;
+  }
+
+  const prevSnap = JSON.stringify(target.items || []);
+  const nextSnap = JSON.stringify(newItems);
+  const hist = Array.isArray(target.history) && target.history.length ? [...target.history] : [prevSnap];
+  hist.push(nextSnap);
+  target.items = newItems;
+  target.selectedId = newItems[0]?.id || null;
+  target.history = hist;
+  target.historyIndex = hist.length - 1;
+
+  saveMaps(target.id);
+  populateMapSelectors(target.id);
+  refreshAudit();
+  previewSelectedTool();
+  setMsg(`已将蓝图导入第 ${idx + 1} 个作品「${target.title}」（共 ${newItems.length} 个物体）`);
+}
+
+function getAuditTarget() {
+  const id = document.getElementById('audit-map-sel').value;
+  const idx = mapsList.findIndex(m => m.id === id);
+  return { idx: idx >= 0 ? idx : 0, doc: mapsList[idx >= 0 ? idx : 0] };
+}
+
+function refreshAudit() {
+  const { idx, doc } = getAuditTarget();
+  const list = Array.isArray(doc?.items) ? doc.items : [];
+  const floating = list.filter(o => (o.pos?.y || 0) > 0.05);
+  let closePairs = 0;
+  for (let i = 0; i < list.length; i++) {
+    for (let j = i + 1; j < list.length; j++) {
+      const a = list[i].pos || { x: 0, y: 0, z: 0 };
+      const b = list[j].pos || { x: 0, y: 0, z: 0 };
+      if (Math.hypot(a.x - b.x, a.y - b.y, a.z - b.z) < 1.2) closePairs++;
+    }
+  }
+  document.getElementById('st-total').textContent = list.length;
+  document.getElementById('st-float').textContent = floating.length;
+  document.getElementById('st-close').textContent = closePairs;
+
+  const rep = document.getElementById('audit-report');
+  const lines = [`<span class="ok">正在检查：#${idx + 1} · ${esc(doc?.title || '未命名地图')}</span>`];
+  if (!list.length) {
+    lines.push('<span class="warn">△ 该地图当前为空，可载入蓝图或去核心区添加物体。</span>');
+  } else {
+    lines.push(`<span class="ok">✓ 共 ${list.length} 个多面体，结构完整。</span>`);
+    lines.push(floating.length
+      ? `<span class="warn">△ 有 ${floating.length} 个物体未贴地 (y &gt; 0.05)。</span>`
+      : `<span class="ok">✓ 所有物体已贴地或处于层叠规范内。</span>`);
+    lines.push(closePairs
+      ? `<span class="warn">△ 发现 ${closePairs} 组间距小于 1.2 的物体。</span>`
+      : `<span class="ok">✓ 物体间距分布正常。</span>`);
+  }
+  rep.innerHTML = lines.join('');
+}
+
+function groundSelectedMap() {
+  const { idx, doc } = getAuditTarget();
+  if (!doc) return;
+  const updated = (doc.items || []).map(o => ({ ...o, pos: { ...(o.pos || { x: 0, y: 0, z: 0 }), y: 0 } }));
+  const snap = JSON.stringify(updated);
+  doc.items = updated;
+  doc.history = [...(doc.history || []), snap];
+  doc.historyIndex = doc.history.length - 1;
+  saveMaps(doc.id);
+  populateMapSelectors(doc.id);
+  refreshAudit();
+  setMsg(`已完成 #${idx + 1}「${doc.title}」全部物体贴地 (y = 0)`);
+}
+
+function spreadSelectedMap() {
+  const { idx, doc } = getAuditTarget();
+  if (!doc) return;
+  const updated = (doc.items || []).map((o, i) => ({
+    ...o,
+    pos: {
+      x: +((o.pos?.x || 0) + (i % 2 === 0 ? 0.6 : -0.6)).toFixed(2),
+      y: o.pos?.y || 0,
+      z: +((o.pos?.z || 0) + (i % 3 === 0 ? 0.6 : 0)).toFixed(2)
+    }
+  }));
+  const snap = JSON.stringify(updated);
+  doc.items = updated;
+  doc.history = [...(doc.history || []), snap];
+  doc.historyIndex = doc.history.length - 1;
+  saveMaps(doc.id);
+  populateMapSelectors(doc.id);
+  refreshAudit();
+  setMsg(`已错开 #${idx + 1}「${doc.title}」中可能重叠的物体`);
+}
+
+function jumpToCoreWithMap() {
+  const { doc } = getAuditTarget();
+  if (doc) saveMaps(doc.id);
+  window.location.href = './core_3d.html';
+}
+
+function loadToolsPreview() {
+  let tools = [];
+  try { tools = JSON.parse(localStorage.getItem(TOOLS_KEY) || '[]'); } catch {}
+  const sel = document.getElementById('tool-sel');
+  if (!Array.isArray(tools) || !tools.length) {
+    sel.innerHTML = `<option value="">暂无工作区工具</option>`;
+    document.getElementById('tool-preview').textContent = '去“工具工作区”保存工具后，点此处“↻ 同步工具”即可预览。';
+    return;
+  }
+  sel.innerHTML = tools.map((t, i) => `<option value="${i}">${esc(t.name || '未命名')} (${esc(t.action || 'rotate')})</option>`).join('');
+  previewSelectedTool();
+}
+
+function previewSelectedTool() {
+  let tools = [];
+  try { tools = JSON.parse(localStorage.getItem(TOOLS_KEY) || '[]'); } catch {}
+  const idx = +document.getElementById('tool-sel').value;
+  const t = tools[idx];
+  const mapId = document.getElementById('preview-map-sel').value;
+  const mapIdx = mapsList.findIndex(m => m.id === mapId);
+  const mapObj = mapsList[mapIdx >= 0 ? mapIdx : 0];
+  const box = document.getElementById('tool-preview');
+  if (!t) return;
+
+  const p = t.params || {};
+  let est = '执行单步动作';
+  if (t.action === 'ring_array') est = `将在目标周围生成 ${p.count || 6} 个多面体（半径 ${p.radius || 4}）`;
+  else if (t.action === 'grid_matrix') est = `将铺设 ${(p.rows || 3) * (p.cols || 3)} 个网格物体（${p.rows || 3}×${p.cols || 3}）`;
+  else if (t.action === 'spiral_tower') est = `将向上生成 ${p.levels || 6} 层螺旋物体（每层转 ${p.stepDeg ?? 30}°）`;
+  else if (t.action === 'beacon_combo') est = `将叠高 ${p.towerHeight || 4} 层并生成 ${p.ringCount || 6} 个环绕体`;
+  else if (t.action === 'extrude') est = `将沿面法向连续生成 ${p.steps || 1} 个物体`;
+  else if (t.action === 'stack') est = `将在上方生成 ${p.min ?? 1}~${p.max ?? 2} 层方块`;
+  else if (t.action === 'rotate') est = `将平滑旋转 ${p.deg ?? 90}°`;
+  else if (t.action === 'color') est = `将颜色渐变至 ${p.color || '#9d4edd'}`;
+
+  const extra = Array.isArray(t.pipeline) && t.pipeline.length ? `\n附加链路：${t.pipeline.length} 步` : '';
+  const mapInfo = mapObj ? `参考地图：#${(mapIdx >= 0 ? mapIdx : 0) + 1} · ${mapObj.title}（${(mapObj.items || []).length} 个物体）\n` : '';
+  box.innerHTML = `<span class="ok">${esc(mapInfo)}工具：${esc(t.name)}</span>\n动作：${esc(t.action)}\n预估：${esc(est)}${esc(extra)}`;
+}
+
+function exportBundle() {
+  const payload = {
+    exportedAt: new Date().toISOString(),
+    maps: mapsList,
+    tools: JSON.parse(localStorage.getItem(TOOLS_KEY) || '[]')
+  };
+  const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' });
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = 'nexus_multimap_bundle.json';
+  a.click();
+  setMsg(`已导出 ${mapsList.length} 份地图与工具包 JSON`);
+}
+
+function importBundle(ev) {
+  const file = ev.target.files?.[0];
+  if (!file) return;
+  const reader = new FileReader();
+  reader.onload = () => {
+    try {
+      const data = JSON.parse(reader.result);
+      if (Array.isArray(data.maps) && data.maps.length > 0) {
+        mapsList = normalizeMaps(data.maps);
+        saveMaps(mapsList[0].id);
+        populateMapSelectors(mapsList[0].id);
+        refreshAudit();
+      } else if (Array.isArray(data.scene)) {
+        const id = 'map_' + Date.now().toString(36);
+        mapsList.push({
+          id,
+          title: `导入地图 #${mapsList.length + 1}`,
+          items: data.scene,
+          selectedId: data.scene[0]?.id || null,
+          history: [JSON.stringify(data.scene)],
+          historyIndex: 0
+        });
+        saveMaps(id);
+        populateMapSelectors(id);
+        refreshAudit();
+      }
+      if (Array.isArray(data.tools)) {
+        localStorage.setItem(TOOLS_KEY, JSON.stringify(data.tools));
+        loadToolsPreview();
+      }
+      setMsg('已导入数据包并同步');
+    } catch {
+      setMsg('导入失败：JSON 格式无效');
+    }
+  };
+  reader.readAsText(file);
+  ev.target.value = '';
+}
+
+function reloadAll(showTip = false) {
+  loadMaps();
+  populateMapSelectors();
+  refreshAudit();
+  loadToolsPreview();
+  if (showTip) setMsg(`已刷新全部 ${mapsList.length} 份地图数据`);
+}
+
+function setMsg(txt) {
+  document.getElementById('msg').textContent = txt;
+}
+function esc(s) {
+  return String(s).replace(/[&<>"']/g, c => ({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;' }[c]));
+}
+
+reloadAll(false);
+</script>
+</body>
+</html>
