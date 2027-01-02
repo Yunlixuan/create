@@ -1,0 +1,758 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>NEXUS OS // 工具工作区</title>
+<style>
+  :root {
+    --bg: #04070e;
+    --panel: rgba(8, 15, 28, 0.92);
+    --card: rgba(16, 27, 48, 0.88);
+    --cyan: #00f0ff;
+    --emerald: #00f5a0;
+    --purple: #9d4edd;
+    --amber: #ffb703;
+    --rose: #ff4d6d;
+    --text: #e8f2ff;
+    --muted: #8297b2;
+    --border: rgba(0, 240, 255, 0.24);
+    --mono: 'JetBrains Mono', 'Fira Code', 'Consolas', monospace;
+    --sans: 'Inter', -apple-system, BlinkMacSystemFont, 'PingFang SC', 'Microsoft YaHei', sans-serif;
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    background:
+      radial-gradient(circle at 12% 10%, rgba(157, 78, 221, 0.14), transparent 38%),
+      radial-gradient(circle at 88% 85%, rgba(0, 240, 255, 0.11), transparent 42%),
+      var(--bg);
+    color: var(--text); font-family: var(--sans); min-height: 100dvh; padding: 10px;
+  }
+
+  .wrap { max-width: 1280px; margin: 0 auto; display: flex; flex-direction: column; gap: 10px; }
+
+  .topbar {
+    background: var(--panel); border: 1px solid var(--border); border-radius: 11px;
+    padding: 8px 12px; display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap;
+    backdrop-filter: blur(12px);
+  }
+  .group { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+  .nav-link {
+    padding: 4px 8px; border-radius: 6px; font-family: var(--mono); font-size: 0.68rem;
+    text-decoration: none; border: 1px solid rgba(0, 240, 255, 0.32); color: var(--cyan);
+    background: rgba(0, 240, 255, 0.08);
+  }
+  .nav-link:hover { background: rgba(0, 240, 255, 0.18); }
+  .brand { font-family: var(--mono); font-size: 0.78rem; font-weight: 700; color: #fff; margin-left: 4px; }
+
+  .tipbar {
+    background: rgba(12, 22, 40, 0.85); border: 1px solid rgba(255,255,255,0.09); border-radius: 9px;
+    padding: 6px 12px; display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap;
+    font-size: 0.72rem; color: var(--muted);
+  }
+  .tipbar strong { color: var(--text); }
+
+  .grid3 { display: grid; grid-template-columns: 1.05fr 1.15fr 1fr; gap: 10px; align-items: start; }
+  @media (max-width: 1020px) { .grid3 { grid-template-columns: 1fr; } }
+
+  .panel {
+    background: var(--panel); border: 1px solid rgba(255,255,255,0.11); border-radius: 11px;
+    overflow: hidden; backdrop-filter: blur(12px); display: flex; flex-direction: column;
+  }
+  .p-head {
+    padding: 8px 11px; font-family: var(--mono); font-size: 0.7rem; color: var(--cyan);
+    border-bottom: 1px solid rgba(255,255,255,0.08); display: flex; justify-content: space-between; align-items: center;
+    background: rgba(0, 240, 255, 0.04);
+  }
+  .p-body { padding: 10px; display: flex; flex-direction: column; gap: 10px; }
+
+  .sec-label {
+    font-family: var(--mono); font-size: 0.64rem; color: var(--muted);
+    display: flex; justify-content: space-between; align-items: center;
+  }
+  .block-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
+  @media (max-width: 520px) { .block-grid { grid-template-columns: 1fr; } }
+
+  .blk-card {
+    background: var(--card); border: 1px solid rgba(255,255,255,0.11); border-radius: 8px;
+    padding: 8px; cursor: pointer; transition: 0.14s; display: flex; flex-direction: column; gap: 3px;
+  }
+  .blk-card:hover { border-color: var(--cyan); }
+  .blk-card.active { border-color: var(--emerald); background: rgba(0, 245, 160, 0.12); }
+  .blk-top { display: flex; justify-content: space-between; align-items: center; gap: 4px; }
+  .blk-name { font-size: 0.74rem; font-weight: 700; color: #fff; }
+  .tag {
+    font-family: var(--mono); font-size: 0.56rem; padding: 1px 5px; border-radius: 4px;
+    background: rgba(0, 240, 255, 0.14); color: var(--cyan);
+  }
+  .tag.hi { background: rgba(157, 78, 221, 0.24); color: #e0c3fc; }
+  .blk-desc { font-size: 0.65rem; color: var(--muted); line-height: 1.32; }
+
+  .chips { display: flex; gap: 5px; flex-wrap: wrap; }
+  .chip {
+    padding: 4px 8px; border-radius: 6px; border: 1px solid rgba(255,255,255,0.14);
+    background: rgba(255,255,255,0.04); color: var(--text); font-size: 0.68rem; cursor: pointer;
+  }
+  .chip:hover { border-color: var(--emerald); color: var(--emerald); }
+  .chip.active { border-color: var(--cyan); background: rgba(0, 240, 255, 0.16); color: var(--cyan); font-weight: 600; }
+
+  .preview-box {
+    background: rgba(0, 240, 255, 0.07); border: 1px solid rgba(0, 240, 255, 0.25);
+    border-radius: 8px; padding: 8px 9px; font-size: 0.72rem; color: var(--text); line-height: 1.4;
+  }
+
+  .form-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+  @media (max-width: 560px) { .form-grid { grid-template-columns: 1fr; } }
+  .field { display: flex; flex-direction: column; gap: 4px; }
+  .field label { font-family: var(--mono); font-size: 0.64rem; color: var(--muted); }
+  .inp, .sel, .txt {
+    width: 100%; background: rgba(4, 9, 18, 0.94); border: 1px solid rgba(255,255,255,0.14);
+    border-radius: 6px; padding: 5px 7px; color: #fff; font-size: 0.72rem; outline: none;
+  }
+  .inp:focus, .sel:focus, .txt:focus { border-color: var(--cyan); }
+  .txt { font-family: var(--mono); font-size: 0.66rem; min-height: 82px; resize: vertical; }
+
+  .btn {
+    padding: 5px 9px; border-radius: 6px; border: 1px solid rgba(255,255,255,0.15);
+    background: rgba(255,255,255,0.06); color: var(--text); font-family: var(--mono); font-size: 0.68rem;
+    cursor: pointer; transition: 0.14s; white-space: nowrap;
+  }
+  .btn:hover { border-color: var(--cyan); background: rgba(0,240,255,0.14); }
+  .btn.primary { border-color: var(--emerald); background: rgba(0,245,160,0.16); color: var(--emerald); font-weight: 600; }
+  .btn.danger:hover { border-color: var(--rose); color: var(--rose); }
+
+  .sub-panel {
+    background: var(--card); border: 1px solid rgba(255,255,255,0.1); border-radius: 8px;
+    padding: 8px; display: none; flex-direction: column; gap: 7px;
+  }
+  .sub-panel.open { display: flex; }
+
+  .pipe-row {
+    background: rgba(4, 9, 18, 0.72); border: 1px solid rgba(255,255,255,0.08);
+    border-radius: 6px; padding: 6px 8px; display: flex; justify-content: space-between; align-items: center; gap: 6px;
+    font-family: var(--mono); font-size: 0.66rem;
+  }
+
+  .tool-list { display: flex; flex-direction: column; gap: 7px; max-height: 520px; overflow-y: auto; }
+  .tool-item {
+    background: var(--card); border: 1px solid rgba(255,255,255,0.11); border-radius: 8px;
+    padding: 8px 9px; display: flex; flex-direction: column; gap: 5px;
+  }
+  .tool-top { display: flex; justify-content: space-between; align-items: center; gap: 6px; }
+  .tool-title { font-size: 0.76rem; font-weight: 700; color: #fff; }
+  .tool-code {
+    font-family: var(--mono); font-size: 0.62rem; color: var(--muted);
+    word-break: break-all; line-height: 1.35;
+  }
+
+  .status-line { font-family: var(--mono); font-size: 0.72rem; color: var(--emerald); min-height: 18px; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header class="topbar">
+    <div class="group">
+      <a href="./index.html" class="nav-link">← 总站</a>
+      <a href="./core_3d.html" class="nav-link" style="border-color:rgba(0,245,160,0.45); color:var(--emerald);">→ 去核心部署区使用</a>
+      <a href="./blueprint.html" class="nav-link">蓝图体检</a>
+      <a href="./snapshot.html" class="nav-link" style="border-color:rgba(255,183,3,0.45); color:var(--amber);">快照导出</a>
+      <span class="brand">TOOL FORGE v3.2 // 分类积木与部署台</span>
+    </div>
+    <div class="group">
+      <button class="btn primary" onclick="installCommonTools()">一键装入常用工具</button>
+      <button class="btn" onclick="exportToolsJson()">导出工具库</button>
+      <button class="btn" onclick="runSelfCheck(true)">全库自检</button>
+    </div>
+  </header>
+
+  <div class="tipbar">
+    <span><strong>三步上手：</strong>① 选左侧积木或模板 → ② 调参数 → ③ 点“保存并部署”，再去核心区点“↻ 同步”点击物体即可。</span>
+    <span style="color:var(--emerald);">● 已对齐多轴旋转 / 单面色 / 圆与弧形</span>
+  </div>
+
+  <div class="grid3">
+    <!-- 01 // 分类积木与模板 -->
+    <section class="panel">
+      <div class="p-head"><span>01 // 分类积木与模板</span><span>基础 + 阵型</span></div>
+      <div class="p-body">
+        <div class="sec-label"><span>A. 基础动作积木</span><span>ATOMIC</span></div>
+        <div class="block-grid" id="atomic-grid"></div>
+
+        <div class="sec-label"><span>B. 批量阵型积木</span><span>ARRAY</span></div>
+        <div class="block-grid" id="array-grid"></div>
+
+        <div class="sec-label"><span>C. 常用模板（点一下自动填好）</span><span>PRESETS</span></div>
+        <div class="chips" id="preset-chips"></div>
+      </div>
+    </section>
+
+    <!-- 02 // 调参数 & 部署 -->
+    <section class="panel">
+      <div class="p-head"><span>02 // 调参数 & 部署</span><span style="color:var(--emerald);">SPEC v2</span></div>
+      <div class="p-body">
+        <div class="preview-box" id="effect-preview">点击左侧积木或模板开始配置。</div>
+
+        <div class="form-grid">
+          <div class="field">
+            <label>工具名称</label>
+            <input class="inp" id="f-name" type="text" placeholder="例如：沿Z轴翻面90度">
+          </div>
+          <div class="field">
+            <label>分类标签</label>
+            <select class="sel" id="f-cat">
+              <option value="基础动作">基础动作</option>
+              <option value="批量阵型">批量阵型</option>
+              <option value="组合链路">组合链路</option>
+            </select>
+          </div>
+          <div class="field">
+            <label>主动作类型</label>
+            <select class="sel" id="f-action" onchange="renderParamFields()"></select>
+          </div>
+          <div class="field">
+            <label>操作提示</label>
+            <input class="inp" id="f-trigger" type="text" value="点击场景中的多面体执行">
+          </div>
+        </div>
+
+        <div class="form-grid" id="param-fields"></div>
+
+        <button class="btn" onclick="toggleSub('pipe-box', 'pipe-btn')" id="pipe-btn">▸ 进阶：多步执行链路（0 步）</button>
+        <div class="sub-panel" id="pipe-box">
+          <div class="form-grid">
+            <select class="sel" id="pipe-action-sel">
+              <option value="rotate">追加旋转</option>
+              <option value="face_color">追加单面涂色</option>
+              <option value="color">追加整体换色</option>
+              <option value="extrude">追加向面延伸</option>
+              <option value="stack">追加向上叠层</option>
+            </select>
+            <button class="btn" onclick="addPipeStep()">＋ 添加步骤</button>
+          </div>
+          <div id="pipe-list" style="display:flex; flex-direction:column; gap:5px;"></div>
+        </div>
+
+        <button class="btn" onclick="toggleSub('json-box', 'json-btn')" id="json-btn">▸ 进阶：JSON 源码（可手动微调）</button>
+        <div class="sub-panel" id="json-box">
+          <textarea class="txt" id="f-json" onchange="applyJsonBox()"></textarea>
+        </div>
+
+        <div style="display:flex; gap:6px; flex-wrap:wrap;">
+          <button class="btn primary" onclick="saveCurrentTool()">✓ 检查并保存到工具库</button>
+          <button class="btn" onclick="resetForm()">重置当前编辑</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- 03 // 已保存工具 -->
+    <section class="panel">
+      <div class="p-head"><span>03 // 已保存工具</span><span id="saved-cnt">0</span></div>
+      <div class="p-body">
+        <div class="chips" id="filter-chips">
+          <button class="chip active" data-f="ALL" onclick="setFilter('ALL')">全部</button>
+          <button class="chip" data-f="基础动作" onclick="setFilter('基础动作')">基础动作</button>
+          <button class="chip" data-f="批量阵型" onclick="setFilter('批量阵型')">批量阵型</button>
+          <button class="chip" data-f="组合链路" onclick="setFilter('组合链路')">组合链路</button>
+        </div>
+        <div class="tool-list" id="tool-list"></div>
+      </div>
+    </section>
+  </div>
+
+  <div class="status-line" id="status-line"></div>
+</div>
+
+<script>
+const TOOLS_KEY = 'NEXUS_CUSTOM_TOOLS';
+
+const ATOMIC_BLOCKS = [
+  { action: 'rotate', cat: '基础动作', badge: 'ATOMIC', name: '多轴旋转', desc: '按选定 X / Y / Z 轴平滑旋转指定角度。', defaults: { axis: 'y', deg: 90 } },
+  { action: 'face_color', cat: '基础动作', badge: 'ATOMIC', name: '单面涂色', desc: '只给点中的那个面换颜色，不影响其他面。', defaults: { color: '#00f5a0' } },
+  { action: 'color', cat: '基础动作', badge: 'ATOMIC', name: '整体换色', desc: '把点中物体的整体颜色平滑过渡为新颜色。', defaults: { color: '#9d4edd' } },
+  { action: 'extrude', cat: '基础动作', badge: 'ATOMIC', name: '向面延伸', desc: '顺着点中的面法线方向连续生成几个同款造型。', defaults: { steps: 2, color: '#00f0ff' } },
+  { action: 'stack', cat: '基础动作', badge: 'ATOMIC', name: '向上叠层', desc: '在点中物体上方叠几层方块。', defaults: { min: 1, max: 3, color: '#00f5a0' } }
+];
+
+const ARRAY_BLOCKS = [
+  { action: 'ring_array', cat: '批量阵型', badge: 'ARRAY', name: '围一圈阵列', desc: '绕目标生成一圈多面体、圆柱或弧形拱。', defaults: { count: 6, radius: 4, polyType: 'same', color: '#00f0ff' } },
+  { action: 'grid_matrix', cat: '批量阵型', badge: 'ARRAY', name: '铺网格地基', desc: '按行列铺一片整齐的阵列底板。', defaults: { rows: 3, cols: 3, spacing: 2.2, polyType: 'box', color: '#00f0ff' } },
+  { action: 'spiral_tower', cat: '批量阵型', badge: 'ARRAY', name: '螺旋升柱', desc: '一层层升高并旋转，形成螺旋柱或塔。', defaults: { levels: 6, radius: 3, stepDeg: 30, polyType: 'same', color: '#ffb703' } },
+  { action: 'beacon_combo', cat: '批量阵型', badge: 'ARRAY', name: '中心塔 + 环阵', desc: '中间叠高塔，周围围一圈，一次生成组合体。', defaults: { towerHeight: 4, ringCount: 6, radius: 4, color: '#00f5a0' } }
+];
+
+const PRESETS = [
+  {
+    name: '沿Y轴转90度', category: '基础动作', action: 'rotate',
+    trigger: '点击物体绕Y轴转90°', params: { axis: 'y', deg: 90 }, pipeline: []
+  },
+  {
+    name: '沿X轴翻90度', category: '基础动作', action: 'rotate',
+    trigger: '点击物体绕X轴翻90°', params: { axis: 'x', deg: 90 }, pipeline: []
+  },
+  {
+    name: '单面荧光绿点缀', category: '基础动作', action: 'face_color',
+    trigger: '点击某个面仅改变该面颜色', params: { color: '#00f5a0' }, pipeline: []
+  },
+  {
+    name: '圆弧拱门环阵', category: '批量阵型', action: 'ring_array',
+    trigger: '围绕中心生成一圈弧形拱', params: { count: 6, radius: 4.5, polyType: 'arc', color: '#00f0ff' }, pipeline: []
+  },
+  {
+    name: '灯塔+旋转组合', category: '组合链路', action: 'beacon_combo',
+    trigger: '生成灯塔环阵并顺带转45°', params: { towerHeight: 4, ringCount: 6, radius: 4, color: '#00f5a0' },
+    pipeline: [{ action: 'rotate', params: { axis: 'y', deg: 45 } }]
+  }
+];
+
+const POLY_OPTIONS = [
+  ['same', '和点中的一样'],
+  ['box', '立方体 (box)'],
+  ['cylinder', '圆/圆柱 (cylinder)'],
+  ['arc', '弧形拱 (arc)'],
+  ['ring', '圆环体 (ring)'],
+  ['octa', '八面体 (octa)'],
+  ['pyramid', '金字塔 (pyramid)'],
+  ['prism3', '三棱柱 (prism3)'],
+  ['prism6', '六棱柱 (prism6)'],
+  ['diamond', '菱形体 (diamond)']
+];
+
+let tools = [];
+let editingId = null;
+let currentAction = 'rotate';
+let currentParams = { axis: 'y', deg: 90 };
+let currentPipeline = [];
+let filterCat = 'ALL';
+
+function esc(s) {
+  return String(s ?? '').replace(/[&<>"']/g, c => ({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;' }[c]));
+}
+function setStatus(t) {
+  document.getElementById('status-line').textContent = t;
+}
+
+function sanitizeTool(raw, idx = 0) {
+  const base = (raw && typeof raw === 'object') ? raw : {};
+  let action = base.action;
+  const code = String(base.code || '');
+  if (!action) {
+    if (code.includes('spawnCubeAdjacent')) action = 'extrude';
+    else if (code.includes('stackRandom')) action = 'stack';
+    else if (code.includes('setNeonMaterial')) action = 'color';
+    else action = 'rotate';
+  }
+  const p = (base.params && typeof base.params === 'object') ? { ...base.params } : {};
+  const cleanP = {};
+  if (p.axis && ['x', 'y', 'z'].includes(String(p.axis).toLowerCase())) cleanP.axis = String(p.axis).toLowerCase();
+  if (p.deg !== undefined) cleanP.deg = Math.max(-360, Math.min(360, Number(p.deg) || 90));
+  if (p.steps !== undefined) cleanP.steps = Math.max(1, Math.min(8, Math.round(Number(p.steps) || 1)));
+  if (p.min !== undefined) cleanP.min = Math.max(1, Math.min(8, Math.round(Number(p.min) || 1)));
+  if (p.max !== undefined) cleanP.max = Math.max(cleanP.min || 1, Math.min(10, Math.round(Number(p.max) || 2)));
+  if (p.count !== undefined) cleanP.count = Math.max(3, Math.min(20, Math.round(Number(p.count) || 6)));
+  if (p.radius !== undefined) cleanP.radius = Math.max(1, Math.min(20, Number(p.radius) || 4));
+  if (p.rows !== undefined) cleanP.rows = Math.max(1, Math.min(7, Math.round(Number(p.rows) || 3)));
+  if (p.cols !== undefined) cleanP.cols = Math.max(1, Math.min(7, Math.round(Number(p.cols) || 3)));
+  if (p.spacing !== undefined) cleanP.spacing = Math.max(1, Math.min(12, Number(p.spacing) || 2.2));
+  if (p.levels !== undefined) cleanP.levels = Math.max(2, Math.min(14, Math.round(Number(p.levels) || 6)));
+  if (p.stepDeg !== undefined) cleanP.stepDeg = Math.max(-180, Math.min(180, Number(p.stepDeg) || 30));
+  if (p.towerHeight !== undefined) cleanP.towerHeight = Math.max(1, Math.min(8, Math.round(Number(p.towerHeight) || 4)));
+  if (p.ringCount !== undefined) cleanP.ringCount = Math.max(3, Math.min(14, Math.round(Number(p.ringCount) || 6)));
+  if (p.polyType) cleanP.polyType = String(p.polyType);
+  if (p.color) cleanP.color = /^#[0-9a-fA-F]{6}$/.test(String(p.color)) ? String(p.color) : '#00f0ff';
+
+  const pipe = Array.isArray(base.pipeline)
+    ? base.pipeline.filter(s => s && s.action).map(s => ({ action: String(s.action), params: s.params || {} }))
+    : [];
+
+  const defaultCat = ['ring_array', 'grid_matrix', 'spiral_tower', 'beacon_combo'].includes(action)
+    ? '批量阵型' : (pipe.length ? '组合链路' : '基础动作');
+
+  return {
+    id: String(base.id || ('t_' + Date.now() + '_' + idx)),
+    name: String(base.name || `自定义工具_${idx + 1}`).trim() || `自定义工具_${idx + 1}`,
+    category: ['基础动作', '批量阵型', '组合链路'].includes(base.category) ? base.category : defaultCat,
+    trigger: String(base.trigger || '点击场景中的多面体执行').trim() || '点击场景中的多面体执行',
+    action,
+    params: cleanP,
+    pipeline: pipe
+  };
+}
+
+function loadTools() {
+  try {
+    const raw = JSON.parse(localStorage.getItem(TOOLS_KEY) || '[]');
+    tools = Array.isArray(raw) ? raw.map(sanitizeTool) : [];
+  } catch { tools = []; }
+  renderToolList();
+}
+
+function saveTools() {
+  try { localStorage.setItem(TOOLS_KEY, JSON.stringify(tools)); } catch {}
+  renderToolList();
+}
+
+function renderBlocks() {
+  const all = [...ATOMIC_BLOCKS, ...ARRAY_BLOCKS];
+  document.getElementById('atomic-grid').innerHTML = ATOMIC_BLOCKS.map(b => `
+    <div class="blk-card ${currentAction === b.action ? 'active' : ''}" onclick="selectBlock('${b.action}')">
+      <div class="blk-top"><span class="blk-name">${b.name}</span><span class="tag">${b.badge}</span></div>
+      <div class="blk-desc">${b.desc}</div>
+    </div>
+  `).join('');
+
+  document.getElementById('array-grid').innerHTML = ARRAY_BLOCKS.map(b => `
+    <div class="blk-card ${currentAction === b.action ? 'active' : ''}" onclick="selectBlock('${b.action}')">
+      <div class="blk-top"><span class="blk-name">${b.name}</span><span class="tag hi">${b.badge}</span></div>
+      <div class="blk-desc">${b.desc}</div>
+    </div>
+  `).join('');
+
+  document.getElementById('preset-chips').innerHTML = PRESETS.map((pr, idx) =>
+    `<button class="chip" onclick="applyPreset(${idx})">${esc(pr.name)}</button>`
+  ).join('');
+
+  document.getElementById('f-action').innerHTML = all.map(b =>
+    `<option value="${b.action}">${b.name} (${b.action})</option>`
+  ).join('');
+}
+
+function selectBlock(action) {
+  const spec = [...ATOMIC_BLOCKS, ...ARRAY_BLOCKS].find(x => x.action === action);
+  if (!spec) return;
+  currentAction = spec.action;
+  currentParams = { ...spec.defaults };
+  document.getElementById('f-action').value = currentAction;
+  document.getElementById('f-cat').value = spec.cat;
+  if (!editingId) document.getElementById('f-name').value = spec.name;
+  renderBlocks();
+  renderParamFields();
+  syncJsonBox();
+}
+
+function applyPreset(idx) {
+  const pr = PRESETS[idx];
+  if (!pr) return;
+  editingId = null;
+  currentAction = pr.action;
+  currentParams = { ...pr.params };
+  currentPipeline = JSON.parse(JSON.stringify(pr.pipeline || []));
+  document.getElementById('f-name').value = pr.name;
+  document.getElementById('f-cat').value = pr.category;
+  document.getElementById('f-action').value = pr.action;
+  document.getElementById('f-trigger').value = pr.trigger;
+  renderBlocks();
+  renderParamFields();
+  renderPipeline();
+  syncJsonBox();
+  setStatus(`已载入模板「${pr.name}」`);
+}
+
+function polySelectHtml(val) {
+  return `<select class="sel" id="p-polyType" onchange="onParamChange()">` +
+    POLY_OPTIONS.map(([k, lbl]) => `<option value="${k}" ${(val || 'same') === k ? 'selected' : ''}>${lbl}</option>`).join('') +
+    `</select>`;
+}
+
+function renderParamFields() {
+  currentAction = document.getElementById('f-action').value;
+  const p = currentParams;
+  const box = document.getElementById('param-fields');
+  let html = '';
+
+  if (currentAction === 'rotate') {
+    html = `
+      <div class="field"><label>旋转轴 (axis)</label>
+        <select class="sel" id="p-axis" onchange="onParamChange()">
+          <option value="y" ${(p.axis || 'y') === 'y' ? 'selected' : ''}>Y 轴（水平转向）</option>
+          <option value="x" ${p.axis === 'x' ? 'selected' : ''}>X 轴（前后翻滚）</option>
+          <option value="z" ${p.axis === 'z' ? 'selected' : ''}>Z 轴（侧倾翻滚）</option>
+        </select>
+      </div>
+      <div class="field"><label>旋转角度° (deg)</label>
+        <input class="inp" id="p-deg" type="number" step="15" value="${p.deg ?? 90}" onchange="onParamChange()">
+      </div>`;
+  } else if (currentAction === 'face_color' || currentAction === 'color') {
+    html = `
+      <div class="field" style="grid-column: 1 / -1;"><label>目标颜色 (color)</label>
+        <input class="inp" id="p-color" type="color" value="${p.color || (currentAction === 'face_color' ? '#00f5a0' : '#9d4edd')}" style="height:30px;padding:2px;" onchange="onParamChange()">
+      </div>`;
+  } else if (currentAction === 'extrude') {
+    html = `
+      <div class="field"><label>延伸步数 (steps, 1~8)</label><input class="inp" id="p-steps" type="number" min="1" max="8" value="${p.steps ?? 2}" onchange="onParamChange()"></div>
+      <div class="field"><label>颜色 (color)</label><input class="inp" id="p-color" type="color" value="${p.color || '#00f0ff'}" style="height:30px;padding:2px;" onchange="onParamChange()"></div>`;
+  } else if (currentAction === 'stack') {
+    html = `
+      <div class="field"><label>最少层数 (min)</label><input class="inp" id="p-min" type="number" min="1" max="8" value="${p.min ?? 1}" onchange="onParamChange()"></div>
+      <div class="field"><label>最多层数 (max)</label><input class="inp" id="p-max" type="number" min="1" max="10" value="${p.max ?? 3}" onchange="onParamChange()"></div>
+      <div class="field" style="grid-column: 1 / -1;"><label>颜色 (color)</label><input class="inp" id="p-color" type="color" value="${p.color || '#00f5a0'}" style="height:30px;padding:2px;" onchange="onParamChange()"></div>`;
+  } else if (currentAction === 'ring_array') {
+    html = `
+      <div class="field"><label>数量 (count, 3~20)</label><input class="inp" id="p-count" type="number" min="3" max="20" value="${p.count ?? 6}" onchange="onParamChange()"></div>
+      <div class="field"><label>半径 (radius)</label><input class="inp" id="p-radius" type="number" step="0.5" min="1" max="20" value="${p.radius ?? 4}" onchange="onParamChange()"></div>
+      <div class="field"><label>形状种类</label>${polySelectHtml(p.polyType)}</div>
+      <div class="field"><label>颜色</label><input class="inp" id="p-color" type="color" value="${p.color || '#00f0ff'}" style="height:30px;padding:2px;" onchange="onParamChange()"></div>`;
+  } else if (currentAction === 'grid_matrix') {
+    html = `
+      <div class="field"><label>行数 (rows, 1~7)</label><input class="inp" id="p-rows" type="number" min="1" max="7" value="${p.rows ?? 3}" onchange="onParamChange()"></div>
+      <div class="field"><label>列数 (cols, 1~7)</label><input class="inp" id="p-cols" type="number" min="1" max="7" value="${p.cols ?? 3}" onchange="onParamChange()"></div>
+      <div class="field"><label>间距 (spacing)</label><input class="inp" id="p-spacing" type="number" step="0.2" min="1" max="12" value="${p.spacing ?? 2.2}" onchange="onParamChange()"></div>
+      <div class="field"><label>形状种类</label>${polySelectHtml(p.polyType)}</div>
+      <div class="field" style="grid-column: 1 / -1;"><label>颜色</label><input class="inp" id="p-color" type="color" value="${p.color || '#00f0ff'}" style="height:30px;padding:2px;" onchange="onParamChange()"></div>`;
+  } else if (currentAction === 'spiral_tower') {
+    html = `
+      <div class="field"><label>层数 (levels, 2~14)</label><input class="inp" id="p-levels" type="number" min="2" max="14" value="${p.levels ?? 6}" onchange="onParamChange()"></div>
+      <div class="field"><label>半径 (radius)</label><input class="inp" id="p-radius" type="number" step="0.5" min="1" max="20" value="${p.radius ?? 3}" onchange="onParamChange()"></div>
+      <div class="field"><label>每层转角° (stepDeg)</label><input class="inp" id="p-stepDeg" type="number" step="5" value="${p.stepDeg ?? 30}" onchange="onParamChange()"></div>
+      <div class="field"><label>形状种类</label>${polySelectHtml(p.polyType)}</div>
+      <div class="field" style="grid-column: 1 / -1;"><label>颜色</label><input class="inp" id="p-color" type="color" value="${p.color || '#ffb703'}" style="height:30px;padding:2px;" onchange="onParamChange()"></div>`;
+  } else if (currentAction === 'beacon_combo') {
+    html = `
+      <div class="field"><label>中心塔高 (towerHeight)</label><input class="inp" id="p-towerHeight" type="number" min="1" max="8" value="${p.towerHeight ?? 4}" onchange="onParamChange()"></div>
+      <div class="field"><label>环阵数量 (ringCount)</label><input class="inp" id="p-ringCount" type="number" min="3" max="14" value="${p.ringCount ?? 6}" onchange="onParamChange()"></div>
+      <div class="field"><label>环阵半径 (radius)</label><input class="inp" id="p-radius" type="number" step="0.5" min="1" max="20" value="${p.radius ?? 4}" onchange="onParamChange()"></div>
+      <div class="field"><label>颜色</label><input class="inp" id="p-color" type="color" value="${p.color || '#00f5a0'}" style="height:30px;padding:2px;" onchange="onParamChange()"></div>`;
+  }
+
+  box.innerHTML = html;
+  updatePreview();
+  syncJsonBox();
+}
+
+function onParamChange() {
+  const next = {};
+  const g = id => document.getElementById(id);
+  if (g('p-axis')) next.axis = g('p-axis').value;
+  if (g('p-deg')) next.deg = Number(g('p-deg').value) || 90;
+  if (g('p-steps')) next.steps = Number(g('p-steps').value) || 1;
+  if (g('p-min')) next.min = Number(g('p-min').value) || 1;
+  if (g('p-max')) next.max = Number(g('p-max').value) || 2;
+  if (g('p-count')) next.count = Number(g('p-count').value) || 6;
+  if (g('p-radius')) next.radius = Number(g('p-radius').value) || 4;
+  if (g('p-rows')) next.rows = Number(g('p-rows').value) || 3;
+  if (g('p-cols')) next.cols = Number(g('p-cols').value) || 3;
+  if (g('p-spacing')) next.spacing = Number(g('p-spacing').value) || 2.2;
+  if (g('p-levels')) next.levels = Number(g('p-levels').value) || 6;
+  if (g('p-stepDeg')) next.stepDeg = Number(g('p-stepDeg').value) || 30;
+  if (g('p-towerHeight')) next.towerHeight = Number(g('p-towerHeight').value) || 4;
+  if (g('p-ringCount')) next.ringCount = Number(g('p-ringCount').value) || 6;
+  if (g('p-polyType')) next.polyType = g('p-polyType').value;
+  if (g('p-color')) next.color = g('p-color').value;
+  currentParams = next;
+  updatePreview();
+  syncJsonBox();
+}
+
+function updatePreview() {
+  const p = currentParams;
+  let txt = `当前主动作：${currentAction}`;
+  if (currentAction === 'rotate') txt = `点击物体后，绕 ${(p.axis || 'y').toUpperCase()} 轴平滑旋转 ${p.deg ?? 90}°。`;
+  else if (currentAction === 'face_color') txt = `点击物体某个面后，只把该面涂成 ${p.color || '#00f5a0'}。`;
+  else if (currentAction === 'color') txt = `点击物体后，整体颜色平滑过渡为 ${p.color || '#9d4edd'}。`;
+  else if (currentAction === 'extrude') txt = `顺着点击的面延伸 ${p.steps ?? 2} 个造型。`;
+  else if (currentAction === 'stack') txt = `在点击物体上方随机叠 ${p.min ?? 1}~${p.max ?? 3} 层方块。`;
+  else if (currentAction === 'ring_array') txt = `以点击物体为中心，半径 ${p.radius ?? 4} 围出 ${p.count ?? 6} 个造型。`;
+  else if (currentAction === 'grid_matrix') txt = `铺出 ${p.rows ?? 3}×${p.cols ?? 3} 网格阵列，间距 ${p.spacing ?? 2.2}。`;
+  else if (currentAction === 'spiral_tower') txt = `生成 ${p.levels ?? 6} 层螺旋升柱，每层转 ${p.stepDeg ?? 30}°。`;
+  else if (currentAction === 'beacon_combo') txt = `生成高 ${p.towerHeight ?? 4} 层中心塔 + ${p.ringCount ?? 6} 个环阵造型。`;
+  if (currentPipeline.length) txt += `（附带 ${currentPipeline.length} 个后续步骤）`;
+  document.getElementById('effect-preview').textContent = txt;
+}
+
+function toggleSub(boxId, btnId) {
+  const box = document.getElementById(boxId);
+  const open = !box.classList.contains('open');
+  box.classList.toggle('open', open);
+  const btn = document.getElementById(btnId);
+  if (boxId === 'pipe-box') btn.textContent = `${open ? '▾' : '▸'} 进阶：多步执行链路（${currentPipeline.length} 步）`;
+  else btn.textContent = `${open ? '▾' : '▸'} 进阶：JSON 源码（可手动微调）`;
+}
+
+function addPipeStep() {
+  const act = document.getElementById('pipe-action-sel').value;
+  const stepParams = act === 'rotate' ? { axis: 'y', deg: 90 }
+    : act === 'face_color' ? { color: '#ffb703' }
+    : act === 'color' ? { color: '#9d4edd' }
+    : act === 'extrude' ? { steps: 1 }
+    : { min: 1, max: 2, color: '#00f5a0' };
+  currentPipeline.push({ action: act, params: stepParams });
+  renderPipeline();
+  updatePreview();
+  syncJsonBox();
+}
+
+function removePipeStep(idx) {
+  currentPipeline.splice(idx, 1);
+  renderPipeline();
+  updatePreview();
+  syncJsonBox();
+}
+
+function renderPipeline() {
+  document.getElementById('pipe-btn').textContent =
+    `${document.getElementById('pipe-box').classList.contains('open') ? '▾' : '▸'} 进阶：多步执行链路（${currentPipeline.length} 步）`;
+  document.getElementById('pipe-list').innerHTML = currentPipeline.length
+    ? currentPipeline.map((s, i) => `
+      <div class="pipe-row">
+        <span>#${i + 1} ${esc(s.action)} ${esc(JSON.stringify(s.params))}</span>
+        <button class="btn danger" style="padding:2px 6px;" onclick="removePipeStep(${i})">删</button>
+      </div>
+    `).join('')
+    : `<div style="font-size:0.64rem;color:var(--muted);">暂无追加步骤</div>`;
+}
+
+function syncJsonBox() {
+  const draft = sanitizeTool({
+    id: editingId || undefined,
+    name: document.getElementById('f-name').value,
+    category: document.getElementById('f-cat').value,
+    trigger: document.getElementById('f-trigger').value,
+    action: currentAction,
+    params: currentParams,
+    pipeline: currentPipeline
+  });
+  document.getElementById('f-json').value = JSON.stringify(draft, null, 2);
+}
+
+function applyJsonBox() {
+  try {
+    const parsed = JSON.parse(document.getElementById('f-json').value);
+    const clean = sanitizeTool(parsed);
+    editingId = clean.id;
+    currentAction = clean.action;
+    currentParams = clean.params;
+    currentPipeline = clean.pipeline;
+    document.getElementById('f-name').value = clean.name;
+    document.getElementById('f-cat').value = clean.category;
+    document.getElementById('f-action').value = clean.action;
+    document.getElementById('f-trigger').value = clean.trigger;
+    renderBlocks();
+    renderParamFields();
+    renderPipeline();
+    setStatus('已按 JSON 更新当前编辑表单');
+  } catch {
+    setStatus('JSON 格式有误，请检查括号或引号');
+  }
+}
+
+function saveCurrentTool() {
+  const clean = sanitizeTool({
+    id: editingId || ('t_' + Date.now().toString(36) + '_' + Math.random().toString(36).slice(2, 5)),
+    name: document.getElementById('f-name').value,
+    category: currentPipeline.length ? '组合链路' : document.getElementById('f-cat').value,
+    trigger: document.getElementById('f-trigger').value,
+    action: currentAction,
+    params: currentParams,
+    pipeline: currentPipeline
+  });
+  const idx = tools.findIndex(t => t.id === clean.id);
+  if (idx >= 0) tools[idx] = clean;
+  else tools.unshift(clean);
+  editingId = clean.id;
+  saveTools();
+  setStatus(`已保存工具「${clean.name}」，去核心区点“↻ 同步”即可使用`);
+}
+
+function editTool(id) {
+  const t = tools.find(x => x.id === id);
+  if (!t) return;
+  editingId = t.id;
+  currentAction = t.action;
+  currentParams = { ...t.params };
+  currentPipeline = JSON.parse(JSON.stringify(t.pipeline || []));
+  document.getElementById('f-name').value = t.name;
+  document.getElementById('f-cat').value = t.category;
+  document.getElementById('f-action').value = t.action;
+  document.getElementById('f-trigger').value = t.trigger;
+  renderBlocks();
+  renderParamFields();
+  renderPipeline();
+  syncJsonBox();
+  setStatus(`正在编辑「${t.name}」`);
+}
+
+function deleteTool(id) {
+  tools = tools.filter(t => t.id !== id);
+  if (editingId === id) editingId = null;
+  saveTools();
+  setStatus('已删除工具');
+}
+
+function setFilter(cat) {
+  filterCat = cat;
+  document.querySelectorAll('#filter-chips .chip').forEach(b => b.classList.toggle('active', b.dataset.f === cat));
+  renderToolList();
+}
+
+function renderToolList() {
+  const shown = filterCat === 'ALL' ? tools : tools.filter(t => t.category === filterCat);
+  document.getElementById('saved-cnt').textContent = `${shown.length}/${tools.length}`;
+  const box = document.getElementById('tool-list');
+  if (!shown.length) {
+    box.innerHTML = `<div style="font-size:0.68rem;color:var(--muted);padding:8px;">当前分类下暂无工具</div>`;
+    return;
+  }
+  box.innerHTML = shown.map(t => `
+    <div class="tool-item">
+      <div class="tool-top">
+        <span class="tool-title">${esc(t.name)}</span>
+        <span class="tag ${t.category === '批量阵型' ? 'hi' : ''}">${esc(t.category)}</span>
+      </div>
+      <div class="tool-code">动作: ${esc(t.action)} · 参数: ${esc(JSON.stringify(t.params))}${t.pipeline?.length ? ` · 链路:${t.pipeline.length}步` : ''}</div>
+      <div style="display:flex; gap:5px;">
+        <button class="btn" onclick="editTool('${t.id}')">编辑</button>
+        <button class="btn danger" onclick="deleteTool('${t.id}')">删除</button>
+      </div>
+    </div>
+  `).join('');
+}
+
+function installCommonTools() {
+  const starters = PRESETS.map((pr, i) => sanitizeTool({ ...pr, id: 'preset_' + i }));
+  starters.forEach(st => {
+    const i = tools.findIndex(x => x.name === st.name);
+    if (i >= 0) tools[i] = st;
+    else tools.push(st);
+  });
+  saveTools();
+  setStatus(`已装入/更新 ${starters.length} 个常用工具`);
+}
+
+function runSelfCheck(notify = false) {
+  const before = tools.length;
+  tools = tools.map(sanitizeTool);
+  saveTools();
+  if (notify) setStatus(`全库自检完成：共 ${tools.length} 个工具已规范化（原 ${before} 个）`);
+}
+
+function exportToolsJson() {
+  const blob = new Blob([JSON.stringify({ exportedAt: new Date().toISOString(), tools }, null, 2)], { type: 'application/json' });
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = 'nexus_custom_tools.json';
+  a.click();
+  setStatus('已导出工具库 JSON');
+}
+
+function resetForm() {
+  editingId = null;
+  currentAction = 'rotate';
+  currentParams = { axis: 'y', deg: 90 };
+  currentPipeline = [];
+  document.getElementById('f-name').value = '沿Y轴转90度';
+  document.getElementById('f-cat').value = '基础动作';
+  document.getElementById('f-trigger').value = '点击场景中的多面体执行';
+  renderBlocks();
+  renderParamFields();
+  renderPipeline();
+  syncJsonBox();
+  setStatus('已重置编辑表单');
+}
+
+renderBlocks();
+loadTools();
+resetForm();
+runSelfCheck(false);
+</script>
+</body>
+</html>
