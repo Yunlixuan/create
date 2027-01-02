@@ -1,0 +1,576 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>NEXUS OS // 场景快照与导出台</title>
+<style>
+  :root {
+    --bg: #04070e;
+    --panel: rgba(8, 15, 28, 0.92);
+    --card: rgba(16, 27, 48, 0.88);
+    --cyan: #00f0ff;
+    --emerald: #00f5a0;
+    --purple: #9d4edd;
+    --amber: #ffb703;
+    --rose: #ff4d6d;
+    --text: #e8f2ff;
+    --muted: #8297b2;
+    --border: rgba(0, 240, 255, 0.24);
+    --mono: 'JetBrains Mono', 'Fira Code', 'Consolas', monospace;
+    --sans: 'Inter', -apple-system, BlinkMacSystemFont, 'PingFang SC', 'Microsoft YaHei', sans-serif;
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    background:
+      radial-gradient(circle at 14% 12%, rgba(255, 183, 3, 0.11), transparent 38%),
+      radial-gradient(circle at 86% 84%, rgba(0, 240, 255, 0.11), transparent 40%),
+      var(--bg);
+    color: var(--text); font-family: var(--sans); min-height: 100dvh; padding: 10px;
+  }
+
+  .wrap { max-width: 1280px; margin: 0 auto; display: flex; flex-direction: column; gap: 10px; }
+
+  .topbar {
+    background: var(--panel); border: 1px solid var(--border); border-radius: 11px;
+    padding: 8px 12px; display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap;
+    backdrop-filter: blur(12px);
+  }
+  .group { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+  .nav-link {
+    padding: 4px 8px; border-radius: 6px; font-family: var(--mono); font-size: 0.68rem;
+    text-decoration: none; border: 1px solid rgba(0, 240, 255, 0.32); color: var(--cyan);
+    background: rgba(0, 240, 255, 0.08);
+  }
+  .nav-link:hover { background: rgba(0, 240, 255, 0.18); }
+  .title-txt { font-family: var(--mono); font-size: 0.78rem; font-weight: 700; color: #fff; margin-left: 4px; }
+
+  .grid2 { display: grid; grid-template-columns: 1fr 1.2fr; gap: 10px; align-items: start; }
+  @media (max-width: 980px) { .grid2 { grid-template-columns: 1fr; } }
+
+  .panel {
+    background: var(--panel); border: 1px solid rgba(255,255,255,0.11); border-radius: 11px;
+    overflow: hidden; backdrop-filter: blur(12px);
+  }
+  .p-head {
+    padding: 8px 11px; font-family: var(--mono); font-size: 0.7rem; color: var(--cyan);
+    border-bottom: 1px solid rgba(255,255,255,0.08); display: flex; justify-content: space-between; align-items: center;
+    background: rgba(0, 240, 255, 0.04);
+  }
+  .p-body { padding: 10px; display: flex; flex-direction: column; gap: 10px; }
+
+  .field { display: flex; flex-direction: column; gap: 4px; }
+  .field label { font-family: var(--mono); font-size: 0.64rem; color: var(--muted); }
+  .inp, .sel {
+    width: 100%; background: rgba(4, 9, 18, 0.94); border: 1px solid rgba(255,255,255,0.14);
+    border-radius: 6px; padding: 6px 8px; color: #fff; font-size: 0.72rem; outline: none;
+  }
+  .inp:focus, .sel:focus { border-color: var(--cyan); }
+
+  .meta-box {
+    background: rgba(4, 9, 18, 0.85); border: 1px solid rgba(255,255,255,0.1);
+    border-radius: 8px; padding: 8px 10px; font-family: var(--mono); font-size: 0.66rem;
+    line-height: 1.55; color: var(--muted);
+  }
+  .meta-box strong { color: var(--text); }
+  .ok { color: var(--emerald); }
+  .warn-txt { color: var(--amber); }
+
+  .btn {
+    padding: 5px 9px; border-radius: 6px; border: 1px solid rgba(255,255,255,0.15);
+    background: rgba(255,255,255,0.06); color: var(--text); font-family: var(--mono); font-size: 0.68rem;
+    cursor: pointer; transition: 0.14s; white-space: nowrap;
+  }
+  .btn:hover { border-color: var(--cyan); background: rgba(0,240,255,0.14); }
+  .btn.primary { border-color: var(--emerald); background: rgba(0,245,160,0.16); color: var(--emerald); font-weight: 600; }
+  .btn.warn { border-color: var(--amber); background: rgba(255,183,3,0.16); color: var(--amber); font-weight: 600; }
+  .btn.danger:hover { border-color: var(--rose); color: var(--rose); }
+
+  .snap-list { display: flex; flex-direction: column; gap: 7px; max-height: 360px; overflow-y: auto; }
+  .snap-card {
+    background: var(--card); border: 1px solid rgba(255,255,255,0.11); border-radius: 8px;
+    padding: 8px 10px; display: flex; flex-direction: column; gap: 6px;
+  }
+  .snap-top { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+  .snap-title { font-size: 0.76rem; font-weight: 700; color: #fff; }
+  .snap-time { font-family: var(--mono); font-size: 0.62rem; color: var(--muted); }
+  .snap-sub { font-family: var(--mono); font-size: 0.63rem; color: var(--muted); line-height: 1.4; }
+  .snap-acts { display: flex; gap: 5px; flex-wrap: wrap; }
+
+  .status-line { font-family: var(--mono); font-size: 0.72rem; color: var(--emerald); min-height: 18px; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header class="topbar">
+    <div class="group">
+      <a href="./index.html" class="nav-link">← 总站</a>
+      <a href="./core_3d.html" class="nav-link" style="border-color:rgba(0,245,160,0.45); color:var(--emerald);">核心区</a>
+      <a href="./workspace.html" class="nav-link" style="border-color:rgba(157,78,221,0.45); color:#e0c3fc;">工作区</a>
+      <a href="./blueprint.html" class="nav-link">蓝图体检</a>
+      <span class="title-txt">SNAPSHOT & EXPORT // 场景快照与导出台</span>
+    </div>
+    <div class="group">
+      <button class="btn" onclick="refreshAll(true)">↻ 刷新数据</button>
+      <button class="btn" onclick="exportFullJson()">导出全量 JSON</button>
+      <button class="btn" onclick="document.getElementById('import-inp').click()">导入 JSON</button>
+      <input type="file" id="import-inp" accept=".json" style="display:none;" onchange="handleImportJson(event)">
+    </div>
+  </header>
+
+  <div class="grid2">
+    <!-- 01 // 创建快照与单图导出 -->
+    <section class="panel">
+      <div class="p-head"><span>01 // 创建快照与单图导出</span><span id="map-cnt-lbl">0 张地图</span></div>
+      <div class="p-body">
+        <div class="field">
+          <label>选择源地图</label>
+          <select class="sel" id="src-map-sel" onchange="onSrcMapChange()"></select>
+        </div>
+
+        <div class="field">
+          <label>快照备注名称（可选）</label>
+          <input class="inp" id="snap-note-inp" type="text" placeholder="例如：塔楼配色定稿前">
+        </div>
+
+        <div style="display:flex; gap:6px; flex-wrap:wrap;">
+          <button class="btn primary" onclick="saveSnapshot()">+ 保存当前地图快照</button>
+          <button class="btn" onclick="exportSingleMap()">导出此地图 JSON</button>
+          <button class="btn" onclick="openSelectedInCore()">在核心区打开此图</button>
+        </div>
+
+        <div class="meta-box" id="src-map-info"></div>
+
+        <div class="meta-box" id="diff-box">
+          <div style="color:var(--cyan); margin-bottom:3px;">快照差异对比</div>
+          <div>点击右侧某条快照的“对比差异”，可查看它与当前选中地图的物体增减与结构差异。</div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 02 // 已存快照列表 -->
+    <section class="panel">
+      <div class="p-head">
+        <span>02 // 已存快照列表</span>
+        <div style="display:flex; align-items:center; gap:8px;">
+          <span id="snap-cnt-lbl">0 条快照</span>
+          <button class="btn danger" style="padding:2px 6px; font-size:0.62rem;" onclick="clearAllSnapshots()">清空</button>
+        </div>
+      </div>
+      <div class="p-body">
+        <div style="display:grid; grid-template-columns: 1.2fr 1fr; gap:8px;">
+          <div class="field">
+            <label>还原到哪张地图？</label>
+            <select class="sel" id="restore-target-sel">
+              <option value="__NEW__">+ 新建独立地图后还原（不覆盖现有图）</option>
+            </select>
+          </div>
+          <div class="field">
+            <label>筛选快照（名称/地图）</label>
+            <input class="inp" id="snap-filter-inp" type="text" placeholder="输入关键字筛选..." oninput="renderSnapshots()">
+          </div>
+        </div>
+
+        <div class="snap-list" id="snap-list"></div>
+      </div>
+    </section>
+  </div>
+
+  <div class="status-line" id="status-line"></div>
+</div>
+
+<script>
+const MAPS_KEY = 'NEXUS_MAPS_V9';
+const ACTIVE_KEY = 'NEXUS_ACTIVE_MAP_ID_V9';
+const SNAP_KEY = 'NEXUS_SCENE_SNAPSHOTS_V1';
+const TOOLS_KEY = 'NEXUS_CUSTOM_TOOLS';
+
+let maps = [];
+let activeMapId = null;
+let snapshots = [];
+
+function esc(s) {
+  return String(s ?? '').replace(/[&<>"']/g, c => ({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;' }[c]));
+}
+function setStatus(msg) {
+  document.getElementById('status-line').textContent = msg;
+}
+function fmtTime(ts) {
+  const d = new Date(ts || Date.now());
+  const pad = n => String(n).padStart(2, '0');
+  return `${d.getMonth() + 1}/${d.getDate()} ${pad(d.getHours())}:${pad(d.getMinutes())}`;
+}
+
+function normalizeMapObj(m, idx = 0) {
+  const items = Array.isArray(m?.items) ? m.items.map((it, i) => ({
+    id: String(it?.id || ('o_' + idx + '_' + i + '_' + Math.random().toString(36).slice(2, 5))),
+    name: String(it?.name || `OBJ_${i + 1}`),
+    type: String(it?.type || 'box'),
+    pos: { x: +(it?.pos?.x) || 0, y: Math.max(0, +(it?.pos?.y) || 0), z: +(it?.pos?.z) || 0 },
+    rot: { x: +(it?.rot?.x) || 0, y: +(it?.rot?.y) || 0, z: +(it?.rot?.z) || 0 },
+    scale: { x: +(it?.scale?.x) || 1, y: +(it?.scale?.y) || 1, z: +(it?.scale?.z) || 1 },
+    color: String(it?.color || '#00f0ff'),
+    faceColors: (it?.faceColors && typeof it.faceColors === 'object') ? { ...it.faceColors } : {},
+    overlapBackup: it?.overlapBackup ? JSON.parse(JSON.stringify(it.overlapBackup)) : null,
+    init: it?.init ? JSON.parse(JSON.stringify(it.init)) : null
+  })) : [];
+
+  return {
+    id: String(m?.id || ('m_' + Date.now().toString(36) + '_' + idx)),
+    title: String(m?.title || `地图 #${idx + 1}`).trim() || `地图 #${idx + 1}`,
+    locked: Boolean(m?.locked),
+    passcode: String(m?.passcode || '1234'),
+    items,
+    selectedId: m?.selectedId || items[0]?.id || null,
+    history: Array.isArray(m?.history) && m.history.length ? m.history : [JSON.stringify(items)],
+    historyIndex: typeof m?.historyIndex === 'number' ? m.historyIndex : 0
+  };
+}
+
+function loadMaps() {
+  try {
+    const raw = JSON.parse(localStorage.getItem(MAPS_KEY) || '[]');
+    maps = Array.isArray(raw) ? raw.map(normalizeMapObj) : [];
+  } catch { maps = []; }
+  activeMapId = localStorage.getItem(ACTIVE_KEY) || maps[0]?.id || null;
+  if (!maps.some(m => m.id === activeMapId)) activeMapId = maps[0]?.id || null;
+}
+
+function saveMaps() {
+  try {
+    localStorage.setItem(MAPS_KEY, JSON.stringify(maps));
+    if (activeMapId) localStorage.setItem(ACTIVE_KEY, activeMapId);
+  } catch {}
+}
+
+function loadSnapshots() {
+  try {
+    const raw = JSON.parse(localStorage.getItem(SNAP_KEY) || '[]');
+    snapshots = Array.isArray(raw) ? raw : [];
+  } catch { snapshots = []; }
+}
+
+function saveSnapshots() {
+  try { localStorage.setItem(SNAP_KEY, JSON.stringify(snapshots)); } catch {}
+}
+
+function describeItems(items) {
+  const list = Array.isArray(items) ? items : [];
+  const typeMap = {};
+  let faceColoredObjs = 0;
+  list.forEach(it => {
+    const t = it?.type || 'box';
+    typeMap[t] = (typeMap[t] || 0) + 1;
+    if (it?.faceColors && Object.keys(it.faceColors).length > 0) faceColoredObjs++;
+  });
+  const distStr = Object.entries(typeMap).map(([k, v]) => `${k}:${v}`).join(' · ') || '无';
+  return { count: list.length, distStr, faceColoredObjs };
+}
+
+function renderMapSelectors() {
+  document.getElementById('map-cnt-lbl').textContent = `${maps.length} 张地图`;
+  const srcSel = document.getElementById('src-map-sel');
+  const resSel = document.getElementById('restore-target-sel');
+
+  if (!maps.length) {
+    srcSel.innerHTML = `<option value="">暂无地图</option>`;
+  } else {
+    srcSel.innerHTML = maps.map((m, i) =>
+      `<option value="${esc(m.id)}" ${m.id === activeMapId ? 'selected' : ''}>#${i + 1} · ${esc(m.title)} (${(m.items || []).length} 个物体)${m.locked ? ' 🔒' : ''}</option>`
+    ).join('');
+  }
+
+  resSel.innerHTML = `<option value="__NEW__">+ 新建独立地图后还原（不覆盖现有图）</option>` +
+    maps.map((m, i) =>
+      `<option value="${esc(m.id)}">覆盖 #${i + 1} · ${esc(m.title)}${m.locked ? ' [已锁定]' : ''}</option>`
+    ).join('');
+
+  onSrcMapChange();
+}
+
+function onSrcMapChange() {
+  const id = document.getElementById('src-map-sel').value;
+  if (id) { activeMapId = id; saveMaps(); }
+  const doc = maps.find(m => m.id === id) || maps[0];
+  const info = document.getElementById('src-map-info');
+  if (!doc) {
+    info.innerHTML = `<div>当前没有可用地图，可导入 JSON 或前往核心区新建。</div>`;
+    return;
+  }
+  const idx = maps.indexOf(doc);
+  const st = describeItems(doc.items);
+  info.innerHTML = `
+    <div>当前选中：<strong>#${idx + 1} · ${esc(doc.title)}</strong> ${doc.locked ? '<span class="warn-txt">[密码锁定]</span>' : '<span class="ok">[可编辑]</span>'}</div>
+    <div>物体总数：<strong>${st.count}</strong> 个 · 单面涂色物体：<strong>${st.faceColoredObjs}</strong> 个</div>
+    <div>类型分布：${esc(st.distStr)}</div>
+  `;
+}
+
+function saveSnapshot() {
+  const doc = maps.find(m => m.id === document.getElementById('src-map-sel').value) || maps[0];
+  if (!doc) { setStatus('没有可保存的地图'); return; }
+  const idx = maps.indexOf(doc);
+  const note = document.getElementById('snap-note-inp').value.trim();
+  const snapTitle = note ? `${doc.title} · ${note}` : `${doc.title} 快照 #${snapshots.length + 1}`;
+  const packedItems = JSON.parse(JSON.stringify(doc.items || []));
+
+  snapshots.unshift({
+    id: 's_' + Date.now().toString(36) + '_' + Math.random().toString(36).slice(2, 5),
+    title: snapTitle,
+    sourceMapId: doc.id,
+    sourceMapTitle: `#${idx + 1} ${doc.title}`,
+    locked: Boolean(doc.locked),
+    passcode: doc.passcode || '1234',
+    items: packedItems,
+    createdAt: Date.now()
+  });
+  if (snapshots.length > 40) snapshots.pop();
+  saveSnapshots();
+  document.getElementById('snap-note-inp').value = '';
+  renderSnapshots();
+  setStatus(`已保存快照「${snapTitle}」`);
+}
+
+function renderSnapshots() {
+  const q = (document.getElementById('snap-filter-inp').value || '').trim().toLowerCase();
+  const list = q
+    ? snapshots.filter(s => (s.title || '').toLowerCase().includes(q) || (s.sourceMapTitle || '').toLowerCase().includes(q))
+    : snapshots;
+
+  document.getElementById('snap-cnt-lbl').textContent = `${list.length}/${snapshots.length} 条快照`;
+  const box = document.getElementById('snap-list');
+  if (!list.length) {
+    box.innerHTML = `<div style="font-size:0.68rem;color:var(--muted);padding:10px;">暂无匹配的快照记录</div>`;
+    return;
+  }
+
+  box.innerHTML = list.map(s => {
+    const st = describeItems(s.items);
+    return `
+      <div class="snap-card">
+        <div class="snap-top">
+          <span class="snap-title">${esc(s.title)}</span>
+          <span class="snap-time">${fmtTime(s.createdAt)}</span>
+        </div>
+        <div class="snap-sub">来源：${esc(s.sourceMapTitle || '未知地图')} · 物体数：${st.count} · 类型：${esc(st.distStr)}</div>
+        <div class="snap-acts">
+          <button class="btn warn" onclick="restoreSnapshot('${s.id}')">还原快照</button>
+          <button class="btn" onclick="diffSnapshot('${s.id}')">对比差异</button>
+          <button class="btn" onclick="cloneSnapshot('${s.id}')">复制</button>
+          <button class="btn" onclick="exportSnapshotItem('${s.id}')">导出此快照</button>
+          <button class="btn danger" onclick="deleteSnapshot('${s.id}')">删除</button>
+        </div>
+      </div>
+    `;
+  }).join('');
+}
+
+function restoreSnapshot(snapId) {
+  const snap = snapshots.find(x => x.id === snapId);
+  if (!snap) return;
+  const target = document.getElementById('restore-target-sel').value;
+  const restoredItems = JSON.parse(JSON.stringify(snap.items || []));
+
+  if (target === '__NEW__' || !maps.length) {
+    const newId = 'm_' + Date.now().toString(36) + '_' + Math.random().toString(36).slice(2, 5);
+    const newMap = normalizeMapObj({
+      id: newId,
+      title: `${snap.title} (还原)`,
+      locked: false,
+      passcode: snap.passcode || '1234',
+      items: restoredItems,
+      selectedId: restoredItems[0]?.id || null,
+      history: [JSON.stringify(restoredItems)],
+      historyIndex: 0
+    }, maps.length);
+    maps.push(newMap);
+    activeMapId = newMap.id;
+    saveMaps();
+    renderMapSelectors();
+    setStatus(`已新建独立地图「${newMap.title}」并还原快照`);
+    return;
+  }
+
+  const idx = maps.findIndex(m => m.id === target);
+  if (idx < 0) return;
+  if (maps[idx].locked) {
+    setStatus(`目标地图「${maps[idx].title}」已锁定，无法直接覆盖还原；请改用“新建独立地图后还原”`);
+    return;
+  }
+  maps[idx].items = restoredItems;
+  maps[idx].selectedId = restoredItems[0]?.id || null;
+  maps[idx].history = [JSON.stringify(restoredItems)];
+  maps[idx].historyIndex = 0;
+  activeMapId = maps[idx].id;
+  saveMaps();
+  renderMapSelectors();
+  setStatus(`已将快照还原至「${maps[idx].title}」`);
+}
+
+function diffSnapshot(snapId) {
+  const snap = snapshots.find(x => x.id === snapId);
+  const doc = maps.find(m => m.id === document.getElementById('src-map-sel').value) || maps[0];
+  const box = document.getElementById('diff-box');
+  if (!snap || !doc) return;
+
+  const snapNames = new Set((snap.items || []).map(o => o.name));
+  const curNames = new Set((doc.items || []).map(o => o.name));
+  const onlyInSnap = [...snapNames].filter(n => !curNames.has(n));
+  const onlyInCur = [...curNames].filter(n => !snapNames.has(n));
+  const deltaCnt = (snap.items || []).length - (doc.items || []).length;
+
+  box.innerHTML = `
+    <div style="color:var(--cyan); margin-bottom:3px;">快照「${esc(snap.title)}」 vs 当前「${esc(doc.title)}」</div>
+    <div>物体数量差：<strong>${deltaCnt >= 0 ? '+' + deltaCnt : deltaCnt}</strong>（快照 ${(snap.items || []).length} / 当前 ${(doc.items || []).length}）</div>
+    <div>快照独有名称：${onlyInSnap.length ? esc(onlyInSnap.slice(0, 6).join(', ')) : '无'}</div>
+    <div>当前新增名称：${onlyInCur.length ? esc(onlyInCur.slice(0, 6).join(', ')) : '无'}</div>
+  `;
+  setStatus(`已完成「${snap.title}」与「${doc.title}」的差异对比`);
+}
+
+function cloneSnapshot(snapId) {
+  const snap = snapshots.find(x => x.id === snapId);
+  if (!snap) return;
+  const copy = {
+    ...JSON.parse(JSON.stringify(snap)),
+    id: 's_' + Date.now().toString(36) + '_' + Math.random().toString(36).slice(2, 5),
+    title: `${snap.title} (副本)`,
+    createdAt: Date.now()
+  };
+  snapshots.unshift(copy);
+  saveSnapshots();
+  renderSnapshots();
+  setStatus(`已复制快照「${copy.title}」`);
+}
+
+function exportSnapshotItem(snapId) {
+  const snap = snapshots.find(x => x.id === snapId);
+  if (!snap) return;
+  const payload = {
+    exportedAt: new Date().toISOString(),
+    snapshot: snap,
+    map: {
+      id: snap.sourceMapId || ('m_' + Date.now().toString(36)),
+      title: snap.title,
+      locked: false,
+      passcode: snap.passcode || '1234',
+      items: snap.items || []
+    }
+  };
+  downloadJson(payload, `nexus_snapshot_${snap.id}.json`);
+  setStatus(`已导出快照「${snap.title}」`);
+}
+
+function deleteSnapshot(snapId) {
+  snapshots = snapshots.filter(x => x.id !== snapId);
+  saveSnapshots();
+  renderSnapshots();
+  setStatus('已删除快照');
+}
+
+function clearAllSnapshots() {
+  if (!snapshots.length) return;
+  snapshots = [];
+  saveSnapshots();
+  renderSnapshots();
+  setStatus('已清空全部快照');
+}
+
+function exportSingleMap() {
+  const doc = maps.find(m => m.id === document.getElementById('src-map-sel').value) || maps[0];
+  if (!doc) { setStatus('没有可导出的地图'); return; }
+  downloadJson({ exportedAt: new Date().toISOString(), map: doc }, `nexus_map_${doc.title.replace(/\s+/g, '_')}.json`);
+  setStatus(`已导出地图「${doc.title}」JSON`);
+}
+
+function exportFullJson() {
+  let customTools = [];
+  try { customTools = JSON.parse(localStorage.getItem(TOOLS_KEY) || '[]'); } catch {}
+  const payload = {
+    exportedAt: new Date().toISOString(),
+    maps,
+    activeMapId,
+    snapshots,
+    customTools
+  };
+  downloadJson(payload, `nexus_os_full_backup_${Date.now().toString(36)}.json`);
+  setStatus('已导出全量 JSON（含地图、快照与工作区工具）');
+}
+
+function downloadJson(obj, filename) {
+  const blob = new Blob([JSON.stringify(obj, null, 2)], { type: 'application/json' });
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = filename;
+  a.click();
+}
+
+function handleImportJson(ev) {
+  const file = ev.target.files?.[0];
+  if (!file) return;
+  const reader = new FileReader();
+  reader.onload = () => {
+    try {
+      const data = JSON.parse(String(reader.result || '{}'));
+      let importedCount = 0;
+
+      if (Array.isArray(data.maps) && data.maps.length) {
+        const normalized = data.maps.map(normalizeMapObj);
+        normalized.forEach(nm => {
+          const exists = maps.some(m => m.id === nm.id);
+          if (exists) nm.id = 'm_' + Date.now().toString(36) + '_' + Math.random().toString(36).slice(2, 5);
+          maps.push(nm);
+          importedCount++;
+        });
+        activeMapId = maps[maps.length - 1].id;
+        saveMaps();
+      } else if (data.map && typeof data.map === 'object') {
+        const one = normalizeMapObj({
+          ...data.map,
+          id: 'm_' + Date.now().toString(36) + '_' + Math.random().toString(36).slice(2, 5),
+          title: `${data.map.title || '导入地图'} (导入)`
+        }, maps.length);
+        maps.push(one);
+        activeMapId = one.id;
+        saveMaps();
+        importedCount = 1;
+      }
+
+      if (Array.isArray(data.snapshots) && data.snapshots.length) {
+        snapshots = [...data.snapshots, ...snapshots].slice(0, 40);
+        saveSnapshots();
+      }
+
+      if (Array.isArray(data.customTools) && data.customTools.length) {
+        localStorage.setItem(TOOLS_KEY, JSON.stringify(data.customTools));
+      }
+
+      refreshAll(false);
+      setStatus(`已导入「${file.name}」（新增 ${importedCount} 张地图，原有地图已保留）`);
+    } catch {
+      setStatus('JSON 文件解析失败，请检查文件格式');
+    }
+    ev.target.value = '';
+  };
+  reader.readAsText(file);
+}
+
+function openSelectedInCore() {
+  const id = document.getElementById('src-map-sel').value || activeMapId;
+  if (id) localStorage.setItem(ACTIVE_KEY, id);
+  location.href = './core_3d.html';
+}
+
+function refreshAll(notify = false) {
+  loadMaps();
+  loadSnapshots();
+  renderMapSelectors();
+  renderSnapshots();
+  if (notify) setStatus('已同步最新地图与快照数据');
+}
+
+refreshAll(false);
+</script>
+</body>
+</html>
