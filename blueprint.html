@@ -1,0 +1,655 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>NEXUS OS // 多地图蓝图与体检场</title>
+<style>
+  :root {
+    --bg: #04070e;
+    --panel: rgba(8, 15, 28, 0.92);
+    --card: rgba(16, 27, 48, 0.88);
+    --cyan: #00f0ff;
+    --emerald: #00f5a0;
+    --purple: #9d4edd;
+    --amber: #ffb703;
+    --rose: #ff4d6d;
+    --text: #e8f2ff;
+    --muted: #8297b2;
+    --border: rgba(0, 240, 255, 0.24);
+    --mono: 'JetBrains Mono', 'Fira Code', 'Consolas', monospace;
+    --sans: 'Inter', -apple-system, BlinkMacSystemFont, 'PingFang SC', 'Microsoft YaHei', sans-serif;
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    background:
+      radial-gradient(circle at 15% 12%, rgba(0, 240, 255, 0.12), transparent 38%),
+      radial-gradient(circle at 86% 82%, rgba(0, 245, 160, 0.1), transparent 40%),
+      var(--bg);
+    color: var(--text); font-family: var(--sans); min-height: 100dvh; padding: 10px;
+  }
+
+  .wrap { max-width: 1280px; margin: 0 auto; display: flex; flex-direction: column; gap: 10px; }
+
+  .topbar {
+    background: var(--panel); border: 1px solid var(--border); border-radius: 11px;
+    padding: 8px 12px; display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap;
+    backdrop-filter: blur(12px);
+  }
+  .group { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+  .nav-link {
+    padding: 4px 8px; border-radius: 6px; font-family: var(--mono); font-size: 0.68rem;
+    text-decoration: none; border: 1px solid rgba(0, 240, 255, 0.32); color: var(--cyan);
+    background: rgba(0, 240, 255, 0.08);
+  }
+  .nav-link:hover { background: rgba(0, 240, 255, 0.18); }
+  .title-txt { font-family: var(--mono); font-size: 0.78rem; font-weight: 700; color: #fff; margin-left: 4px; }
+
+  .grid3 { display: grid; grid-template-columns: 1fr 1.15fr 1fr; gap: 10px; align-items: start; }
+  @media (max-width: 1020px) { .grid3 { grid-template-columns: 1fr; } }
+
+  .panel {
+    background: var(--panel); border: 1px solid rgba(255,255,255,0.11); border-radius: 11px;
+    overflow: hidden; backdrop-filter: blur(12px);
+  }
+  .p-head {
+    padding: 8px 11px; font-family: var(--mono); font-size: 0.7rem; color: var(--cyan);
+    border-bottom: 1px solid rgba(255,255,255,0.08); display: flex; justify-content: space-between; align-items: center;
+    background: rgba(0, 240, 255, 0.04);
+  }
+  .p-body { padding: 10px; display: flex; flex-direction: column; gap: 10px; }
+
+  .field { display: flex; flex-direction: column; gap: 4px; }
+  .field label { font-family: var(--mono); font-size: 0.64rem; color: var(--muted); }
+  .inp, .sel {
+    width: 100%; background: rgba(4, 9, 18, 0.94); border: 1px solid rgba(255,255,255,0.14);
+    border-radius: 6px; padding: 6px 8px; color: #fff; font-size: 0.72rem; outline: none;
+  }
+  .inp:focus, .sel:focus { border-color: var(--cyan); }
+
+  .safe-banner {
+    background: rgba(0, 245, 160, 0.08); border: 1px solid rgba(0, 245, 160, 0.28);
+    border-radius: 8px; padding: 7px 9px; font-size: 0.68rem; color: var(--emerald); line-height: 1.4;
+  }
+
+  .bp-card {
+    background: var(--card); border: 1px solid rgba(255,255,255,0.11); border-radius: 8px;
+    padding: 8px 9px; display: flex; flex-direction: column; gap: 5px;
+  }
+  .bp-top { display: flex; justify-content: space-between; align-items: center; gap: 6px; }
+  .bp-name { font-size: 0.76rem; font-weight: 700; color: #fff; }
+  .bp-desc { font-size: 0.66rem; color: var(--muted); line-height: 1.35; }
+
+  .stats3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; }
+  .stat-box {
+    background: var(--card); border: 1px solid rgba(255,255,255,0.1); border-radius: 8px;
+    padding: 7px 6px; text-align: center;
+  }
+  .stat-num { font-family: var(--mono); font-size: 0.95rem; font-weight: 700; color: var(--cyan); }
+  .stat-num.warn { color: var(--amber); }
+  .stat-num.ok { color: var(--emerald); }
+  .stat-lbl { font-size: 0.62rem; color: var(--muted); margin-top: 2px; }
+
+  .report-box {
+    background: rgba(4, 9, 18, 0.86); border: 1px solid rgba(255,255,255,0.1); border-radius: 8px;
+    padding: 8px 9px; font-family: var(--mono); font-size: 0.66rem; line-height: 1.5;
+    display: flex; flex-direction: column; gap: 3px; max-height: 170px; overflow-y: auto;
+  }
+  .r-ok { color: var(--emerald); }
+  .r-warn { color: var(--amber); }
+  .r-info { color: var(--cyan); }
+
+  .btn {
+    padding: 5px 9px; border-radius: 6px; border: 1px solid rgba(255,255,255,0.15);
+    background: rgba(255,255,255,0.06); color: var(--text); font-family: var(--mono); font-size: 0.68rem;
+    cursor: pointer; transition: 0.14s; white-space: nowrap; text-decoration: none; display: inline-flex; align-items: center;
+  }
+  .btn:hover { border-color: var(--cyan); background: rgba(0,240,255,0.14); }
+  .btn.primary { border-color: var(--emerald); background: rgba(0,245,160,0.16); color: var(--emerald); font-weight: 600; }
+  .btn.warn { border-color: var(--amber); background: rgba(255,183,3,0.14); color: var(--amber); }
+
+  .status-line { font-family: var(--mono); font-size: 0.72rem; color: var(--emerald); min-height: 18px; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header class="topbar">
+    <div class="group">
+      <a href="./index.html" class="nav-link">← 总站</a>
+      <a href="./core_3d.html" class="nav-link" style="border-color:rgba(0,245,160,0.45); color:var(--emerald);">→ 核心部署区</a>
+      <a href="./workspace.html" class="nav-link" style="border-color:rgba(157,78,221,0.45); color:#e0c3fc;">工具工作区</a>
+      <span class="title-txt">BLUEPRINT & AUDIT // 多地图蓝图与体检场</span>
+    </div>
+    <div class="group">
+      <button class="btn" onclick="loadMaps(true)">↻ 刷新全部地图</button>
+      <button class="btn" onclick="exportAllBundle()">导出全地图+工具</button>
+      <button class="btn" onclick="document.getElementById('import-file').click()">导入备份</button>
+      <input type="file" id="import-file" accept=".json" style="display:none;" onchange="importBundle(event)">
+    </div>
+  </header>
+
+  <div class="grid3">
+    <!-- 01 // 蓝图导入方式 -->
+    <section class="panel">
+      <div class="p-head"><span>01 // 蓝图导入方式</span><span style="color:var(--emerald);">防误覆盖</span></div>
+      <div class="p-body">
+        <div class="field">
+          <label>导入到哪个文件？</label>
+          <select class="sel" id="target-mode">
+            <option value="new">+ 新建一个独立新地图后导入（推荐，不碰现有作品）</option>
+            <option value="current">覆盖当前选中的地图（体检目标）</option>
+          </select>
+        </div>
+
+        <div class="field">
+          <label>新地图名称（可留空自动编号）</label>
+          <input class="inp" id="new-map-title" type="text" placeholder="例如：瞭望塔实验图">
+        </div>
+
+        <div class="safe-banner">
+          安全模式：默认自动创建一份新地图写入蓝图，现有地图保持原样；结构层叠构件不会被误判为悬空。
+        </div>
+
+        <div id="blueprint-list" style="display:flex; flex-direction:column; gap:8px;"></div>
+      </div>
+    </section>
+
+    <!-- 02 // 指定地图体检 & 修复 -->
+    <section class="panel">
+      <div class="p-head"><span>02 // 指定地图体检 & 修复</span><span style="cursor:pointer;color:var(--cyan);" onclick="auditSelectedMap(true)">↻ 重新扫描</span></div>
+      <div class="p-body">
+        <div class="field">
+          <label>选择要检查的地图编号/文件</label>
+          <select class="sel" id="audit-map-sel" onchange="onAuditMapChange()"></select>
+        </div>
+
+        <div class="stats3">
+          <div class="stat-box">
+            <div class="stat-num" id="st-total">0</div>
+            <div class="stat-lbl">本图物体数</div>
+          </div>
+          <div class="stat-box">
+            <div class="stat-num warn" id="st-float">0</div>
+            <div class="stat-lbl">疑似悬空/异常</div>
+          </div>
+          <div class="stat-box">
+            <div class="stat-num" id="st-close">0</div>
+            <div class="stat-lbl">重叠/过近组</div>
+          </div>
+        </div>
+
+        <div class="report-box" id="audit-report"></div>
+
+        <div style="display:flex; gap:6px; flex-wrap:wrap;">
+          <button class="btn warn" onclick="fixAnomaliesSmart()">智能修复浮空/越界</button>
+          <button class="btn" onclick="spreadOverlaps()">一键错开重叠/过近</button>
+          <button class="btn primary" onclick="openInCore()">在核心区打开此图</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- 03 // 共享工具沙盒预览 -->
+    <section class="panel">
+      <div class="p-head"><span>03 // 共享工具沙盒预览</span><span style="cursor:pointer;color:var(--cyan);" onclick="loadTools(true)">↻ 同步工具</span></div>
+      <div class="p-body">
+        <div class="field">
+          <label>参考目标地图（按编号）</label>
+          <select class="sel" id="sandbox-map-sel" onchange="renderSandbox()"></select>
+        </div>
+
+        <div class="field">
+          <label>选择工作区工具</label>
+          <select class="sel" id="sandbox-tool-sel" onchange="renderSandbox()"></select>
+        </div>
+
+        <div class="report-box" id="sandbox-preview" style="max-height:145px;"></div>
+
+        <div style="font-size:0.65rem; color:var(--muted); line-height:1.45;">
+          提示：所有地图共享工作区工具库。导入或修复后点“在核心区打开此图”，核心区会自动切到对应地图；地图若已加锁，锁定状态与密码也会一并保留。
+        </div>
+      </div>
+    </section>
+  </div>
+
+  <div class="status-line" id="status-line"></div>
+</div>
+
+<script>
+const MAPS_KEY = 'NEXUS_MAPS_V9';
+const ACTIVE_KEY = 'NEXUS_ACTIVE_MAP_ID_V9';
+const TOOLS_KEY = 'NEXUS_CUSTOM_TOOLS';
+
+const BLUEPRINTS = [
+  {
+    id: 'bp_watchtower',
+    name: '瞭望塔 + 环绕岗哨',
+    desc: '中心叠 3 层立方体塔楼，外围围一圈圆/圆柱与弧形拱岗哨，适合测试层叠结构与弧面阵列。',
+    build() {
+      const list = [];
+      for (let i = 0; i < 3; i++) {
+        list.push(mkItem('box', `TOWER_L${i + 1}`, { x: 0, y: i * 2, z: 0 }, { x: 1, y: 1, z: 1 }, i === 2 ? '#00f5a0' : '#00f0ff'));
+      }
+      const n = 6, r = 4.5;
+      for (let k = 0; k < n; k++) {
+        const a = (k / n) * Math.PI * 2;
+        list.push(mkItem(k % 2 === 0 ? 'cylinder' : 'arc', `POST_${k + 1}`, {
+          x: +(Math.cos(a) * r).toFixed(2), y: 0, z: +(Math.sin(a) * r).toFixed(2)
+        }, { x: 0.85, y: 1, z: 0.85 }, '#ffb703'));
+      }
+      return list;
+    }
+  },
+  {
+    id: 'bp_checker_arcade',
+    name: '双色网格广场 + 弧廊',
+    desc: '铺设 3×3 交错底板并在一侧摆上弧形拱与圆环，适合测试平面磁吸、去重叠与单面涂色。',
+    build() {
+      const list = [];
+      let idx = 1;
+      for (let r = -1; r <= 1; r++) {
+        for (let c = -1; c <= 1; c++) {
+          const even = ((r + c + 10) % 2 === 0);
+          list.push(mkItem('box', `TILE_${idx++}`, { x: c * 2.4, y: 0, z: r * 2.4 }, { x: 1.15, y: 0.35, z: 1.15 }, even ? '#00f0ff' : '#9d4edd'));
+        }
+      }
+      list.push(mkItem('arc', 'ARC_GATE', { x: 0, y: 0.7, z: 3.2 }, { x: 1.2, y: 1.1, z: 1.2 }, '#00f5a0'));
+      return list;
+    }
+  },
+  {
+    id: 'bp_hex_sanctum',
+    name: '六棱柱祭坛阵 + 圆环',
+    desc: '四角六棱柱 + 中央圆环与八面体核心，适合测试多轴旋转与组合链路工具。',
+    build() {
+      const pts = [[-3.2, 0, -3.2], [3.2, 0, -3.2], [3.2, 0, 3.2], [-3.2, 0, 3.2]];
+      const list = pts.map((p, i) => mkItem('prism6', `PILLAR_${i + 1}`, { x: p[0], y: p[1], z: p[2] }, { x: 1, y: 1.4, z: 1 }, '#00f0ff'));
+      list.push(mkItem('ring', 'HALO_RING', { x: 0, y: 0, z: 0 }, { x: 1.3, y: 1, z: 1.3 }, '#ffb703'));
+      list.push(mkItem('octa', 'CORE_OCTA', { x: 0, y: 1.6, z: 0 }, { x: 1.1, y: 1.1, z: 1.1 }, '#00f5a0'));
+      return list;
+    }
+  }
+];
+
+function mkItem(type, name, pos, scale, color) {
+  return {
+    id: 'o_' + Date.now().toString(36) + '_' + Math.random().toString(36).slice(2, 6),
+    name, type,
+    pos: { x: +pos.x || 0, y: Math.max(0, +pos.y || 0), z: +pos.z || 0 },
+    rot: { x: 0, y: 0, z: 0 },
+    scale: { x: +scale.x || 1, y: +scale.y || 1, z: +scale.z || 1 },
+    color,
+    faceColors: {},
+    overlapBackup: null,
+    init: {
+      name,
+      pos: { x: +pos.x || 0, y: Math.max(0, +pos.y || 0), z: +pos.z || 0 },
+      rot: { x: 0, y: 0, z: 0 },
+      scale: { x: +scale.x || 1, y: +scale.y || 1, z: +scale.z || 1 },
+      color
+    }
+  };
+}
+
+let maps = [];
+let activeId = null;
+let tools = [];
+
+function esc(s) {
+  return String(s ?? '').replace(/[&<>"']/g, c => ({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;' }[c]));
+}
+function setStatus(msg) {
+  document.getElementById('status-line').textContent = msg;
+}
+function isRoundType(t) {
+  return t === 'cylinder' || t === 'ring' || t === 'arc';
+}
+function faceCountByType(t) {
+  if (t === 'cylinder') return 18;
+  if (t === 'arc') return 14;
+  if (t === 'ring') return 48;
+  if (t === 'prism6') return 8;
+  if (t === 'octa') return 8;
+  if (t === 'pyramid' || t === 'prism3') return 5;
+  return 6;
+}
+
+function loadMaps(notify = false) {
+  try {
+    const raw = JSON.parse(localStorage.getItem(MAPS_KEY) || '[]');
+    maps = Array.isArray(raw) ? raw : [];
+  } catch { maps = []; }
+  activeId = localStorage.getItem(ACTIVE_KEY) || maps[0]?.id || null;
+  if (!maps.some(m => m.id === activeId)) activeId = maps[0]?.id || null;
+
+  const opts = maps.map((m, i) => `<option value="${esc(m.id)}" ${m.id === activeId ? 'selected' : ''}>#${i + 1} · ${esc(m.title)} (${(m.items || []).length} 个物体)</option>`).join('');
+  document.getElementById('audit-map-sel').innerHTML = opts || `<option value="">暂无地图</option>`;
+  document.getElementById('sandbox-map-sel').innerHTML = opts || `<option value="">暂无地图</option>`;
+  auditSelectedMap(false);
+  renderSandbox();
+  if (notify) setStatus(`已刷新 ${maps.length} 张地图`);
+}
+
+function saveMaps() {
+  try {
+    localStorage.setItem(MAPS_KEY, JSON.stringify(maps));
+    if (activeId) localStorage.setItem(ACTIVE_KEY, activeId);
+  } catch {}
+}
+
+function renderBlueprints() {
+  document.getElementById('blueprint-list').innerHTML = BLUEPRINTS.map(bp => `
+    <div class="bp-card">
+      <div class="bp-top">
+        <span class="bp-name">${esc(bp.name)}</span>
+        <button class="btn primary" onclick="importBlueprint('${bp.id}')">执行导入</button>
+      </div>
+      <div class="bp-desc">${esc(bp.desc)}</div>
+    </div>
+  `).join('');
+}
+
+function importBlueprint(bpId) {
+  const bp = BLUEPRINTS.find(x => x.id === bpId);
+  if (!bp) return;
+  const built = bp.build();
+  const mode = document.getElementById('target-mode').value;
+  const customTitle = document.getElementById('new-map-title').value.trim();
+
+  if (mode === 'current' && maps.length) {
+    const idx = maps.findIndex(m => m.id === (document.getElementById('audit-map-sel').value || activeId));
+    if (idx >= 0) {
+      if (maps[idx].locked) {
+        setStatus(`「${maps[idx].title}」已锁定，请先在核心区解锁或改用新建导入`);
+        return;
+      }
+      maps[idx].items = built;
+      maps[idx].selectedId = built[0]?.id || null;
+      maps[idx].history = [JSON.stringify(built)];
+      maps[idx].historyIndex = 0;
+      activeId = maps[idx].id;
+      saveMaps();
+      loadMaps(false);
+      setStatus(`已用「${bp.name}」覆盖「${maps[idx].title}」`);
+      return;
+    }
+  }
+
+  const id = 'm_' + Date.now().toString(36) + '_' + Math.random().toString(36).slice(2, 5);
+  const title = customTitle || `${bp.name} #${maps.length + 1}`;
+  maps.push({
+    id, title, locked: false, passcode: '1234',
+    items: built, selectedId: built[0]?.id || null,
+    history: [JSON.stringify(built)], historyIndex: 0
+  });
+  activeId = id;
+  saveMaps();
+  loadMaps(false);
+  setStatus(`已新建独立地图「${title}」（${built.length} 个物体）`);
+}
+
+function onAuditMapChange() {
+  activeId = document.getElementById('audit-map-sel').value;
+  saveMaps();
+  document.getElementById('sandbox-map-sel').value = activeId;
+  auditSelectedMap(false);
+  renderSandbox();
+}
+
+/* 智能体检：区分合理层叠/塔楼构件与真正无支撑悬空，并检查圆/弧形面色与缩放异常 */
+function inspectMapItems(list) {
+  const items = Array.isArray(list) ? list : [];
+  const anomalies = [];
+  const closePairs = [];
+
+  const getEffRadiusXZ = it => {
+    const sx = Math.max(0.2, +(it.scale?.x) || 1);
+    const sz = Math.max(0.2, +(it.scale?.z) || 1);
+    return isRoundType(it.type) ? Math.min(sx, sz) * 0.95 : Math.hypot(sx, sz) * 0.72;
+  };
+
+  for (let i = 0; i < items.length; i++) {
+    const a = items[i];
+    const ax = +(a.pos?.x) || 0;
+    const ay = +(a.pos?.y) || 0;
+    const az = +(a.pos?.z) || 0;
+    const sx = +(a.scale?.x) || 1;
+    const sy = +(a.scale?.y) || 1;
+    const sz = +(a.scale?.z) || 1;
+
+    if (ay < -0.01) {
+      anomalies.push({ idx: i, kind: 'under_ground', msg: `${a.name} 低于地面 (y=${ay.toFixed(2)})` });
+    } else if (ay > 0.05) {
+      const hasSupportBelow = items.some((other, j) => {
+        if (i === j) return false;
+        const oy = +(other.pos?.y) || 0;
+        const oh = Math.max(0.2, 2 * (+(other.scale?.y) || 1));
+        const topY = oy + oh;
+        const distXZ = Math.hypot(ax - (+(other.pos?.x) || 0), az - (+(other.pos?.z) || 0));
+        const supRad = Math.max(0.5, getEffRadiusXZ(other) + getEffRadiusXZ(a) * 0.65);
+        return topY <= ay + 0.15 && topY >= ay - 1.5 && distXZ <= supRad;
+      });
+      if (!hasSupportBelow) {
+        anomalies.push({ idx: i, kind: 'floating', msg: `${a.name} 疑似无支撑悬空 (y=${ay.toFixed(2)})` });
+      }
+    }
+
+    if (sx < 0.25 || sy < 0.25 || sz < 0.25) {
+      anomalies.push({ idx: i, kind: 'tiny_scale', msg: `${a.name} 尺寸过小，容易误触或漏点` });
+    }
+
+    const maxF = faceCountByType(a.type);
+    if (a.faceColors && Object.keys(a.faceColors).some(k => Number(k) >= maxF)) {
+      anomalies.push({ idx: i, kind: 'bad_face', msg: `${a.name} 存在超出当前造型面数的面色记录` });
+    }
+
+    for (let j = i + 1; j < items.length; j++) {
+      const b = items[j];
+      const d = Math.hypot(
+        ax - (+(b.pos?.x) || 0),
+        ay - (+(b.pos?.y) || 0),
+        az - (+(b.pos?.z) || 0)
+      );
+      const minGap = (getEffRadiusXZ(a) + getEffRadiusXZ(b)) * 0.85;
+      if (d < minGap) {
+        closePairs.push({ i, j, dist: d.toFixed(2), text: `${a.name} ↔ ${b.name} (间距 ${d.toFixed(2)})` });
+      }
+    }
+  }
+
+  return { anomalies, closePairs };
+}
+
+function auditSelectedMap(notify = false) {
+  const doc = maps.find(m => m.id === document.getElementById('audit-map-sel').value) || maps[0];
+  const rep = document.getElementById('audit-report');
+  if (!doc) {
+    document.getElementById('st-total').textContent = '0';
+    document.getElementById('st-float').textContent = '0';
+    document.getElementById('st-close').textContent = '0';
+    rep.innerHTML = `<div class="r-info">暂无地图数据</div>`;
+    return;
+  }
+
+  const list = doc.items || [];
+  const { anomalies, closePairs } = inspectMapItems(list);
+  const stackedCount = list.filter(o => (+(o.pos?.y) || 0) > 0.05).length - anomalies.filter(x => x.kind === 'floating').length;
+
+  document.getElementById('st-total').textContent = String(list.length);
+  document.getElementById('st-float').textContent = String(anomalies.length);
+  document.getElementById('st-close').textContent = String(closePairs.length);
+
+  const lines = [
+    `<div class="r-info">正在检查：#${maps.indexOf(doc) + 1} · ${esc(doc.title)}${doc.locked ? ' [已锁定]' : ''}</div>`,
+    `<div class="r-ok">✓ 共 ${list.length} 个物体（含 ${Math.max(0, stackedCount)} 个已识别有支撑层叠/高层构件）。</div>`
+  ];
+
+  if (!anomalies.length) {
+    lines.push(`<div class="r-ok">✓ 未发现无支撑悬空、过小尺寸或越界参数。</div>`);
+  } else {
+    anomalies.slice(0, 6).forEach(a => lines.push(`<div class="r-warn">△ ${esc(a.msg)}</div>`));
+  }
+
+  if (!closePairs.length) {
+    lines.push(`<div class="r-ok">✓ 未发现重叠或间距过近的物体组。</div>`);
+  } else {
+    closePairs.slice(0, 6).forEach(p => lines.push(`<div class="r-warn">△ 贴近/重叠：${esc(p.text)}</div>`));
+  }
+
+  rep.innerHTML = lines.join('');
+  if (notify) setStatus(`已完成「${doc.title}」智能体检`);
+}
+
+function fixAnomaliesSmart() {
+  const doc = maps.find(m => m.id === document.getElementById('audit-map-sel').value);
+  if (!doc) return;
+  if (doc.locked) { setStatus(`「${doc.title}」已锁定，无法修复`); return; }
+
+  const list = doc.items || [];
+  const { anomalies } = inspectMapItems(list);
+  let fixed = 0;
+
+  for (const a of anomalies) {
+    const it = list[a.idx];
+    if (!it) continue;
+    if (a.kind === 'under_ground' || a.kind === 'floating') {
+      it.pos.y = 0;
+      fixed++;
+    } else if (a.kind === 'tiny_scale') {
+      it.scale = {
+        x: Math.max(0.4, +(it.scale?.x) || 1),
+        y: Math.max(0.4, +(it.scale?.y) || 1),
+        z: Math.max(0.4, +(it.scale?.z) || 1)
+      };
+      fixed++;
+    } else if (a.kind === 'bad_face') {
+      const maxF = faceCountByType(it.type);
+      const nextFc = {};
+      Object.entries(it.faceColors || {}).forEach(([k, v]) => {
+        if (Number(k) < maxF) nextFc[k] = v;
+      });
+      it.faceColors = nextFc;
+      fixed++;
+    }
+  }
+
+  saveMaps();
+  auditSelectedMap(false);
+  setStatus(fixed ? `已智能修复 ${fixed} 处异常（保留正常层叠构件）` : '当前没有需要智能修复的异常');
+}
+
+function spreadOverlaps() {
+  const doc = maps.find(m => m.id === document.getElementById('audit-map-sel').value);
+  if (!doc) return;
+  if (doc.locked) { setStatus(`「${doc.title}」已锁定，无法错开`); return; }
+
+  const list = doc.items || [];
+  let moved = 0;
+  for (let i = 0; i < list.length; i++) {
+    for (let j = i + 1; j < list.length; j++) {
+      const a = list[i], b = list[j];
+      const dx = (+(b.pos?.x) || 0) - (+(a.pos?.x) || 0);
+      const dy = (+(b.pos?.y) || 0) - (+(a.pos?.y) || 0);
+      const dz = (+(b.pos?.z) || 0) - (+(a.pos?.z) || 0);
+      const dist = Math.hypot(dx, dy, dz);
+      const minD = (Math.max(+(a.scale?.x) || 1, +(a.scale?.z) || 1) + Math.max(+(b.scale?.x) || 1, +(b.scale?.z) || 1)) * 1.1;
+      if (dist < minD) {
+        const angle = (j * 1.1) % (Math.PI * 2);
+        b.pos.x = +((+(b.pos?.x) || 0) + Math.cos(angle) * (minD - dist + 0.8)).toFixed(2);
+        b.pos.z = +((+(b.pos?.z) || 0) + Math.sin(angle) * (minD - dist + 0.8)).toFixed(2);
+        moved++;
+      }
+    }
+  }
+  saveMaps();
+  auditSelectedMap(false);
+  setStatus(moved ? `已错开 ${moved} 组贴近/重叠物体` : '未检测到需要错开的物体');
+}
+
+function openInCore() {
+  const id = document.getElementById('audit-map-sel').value || activeId;
+  if (id) localStorage.setItem(ACTIVE_KEY, id);
+  location.href = './core_3d.html';
+}
+
+function loadTools(notify = false) {
+  try {
+    const raw = JSON.parse(localStorage.getItem(TOOLS_KEY) || '[]');
+    tools = Array.isArray(raw) ? raw : [];
+  } catch { tools = []; }
+  const sel = document.getElementById('sandbox-tool-sel');
+  sel.innerHTML = tools.length
+    ? tools.map((t, i) => `<option value="${esc(t.id || i)}">${esc(t.name || '未命名工具')} (${esc(t.action || 'rotate')})</option>`).join('')
+    : `<option value="">暂无工作区工具</option>`;
+  renderSandbox();
+  if (notify) setStatus(`已同步 ${tools.length} 个工作区工具`);
+}
+
+function renderSandbox() {
+  const doc = maps.find(m => m.id === document.getElementById('sandbox-map-sel').value) || maps[0];
+  const tId = document.getElementById('sandbox-tool-sel').value;
+  const tool = tools.find((t, i) => String(t.id || i) === String(tId));
+  const box = document.getElementById('sandbox-preview');
+  if (!doc || !tool) {
+    box.innerHTML = `<div class="r-info">选择地图与工具后可查看沙盒推演</div>`;
+    return;
+  }
+  const p = tool.params || {};
+  let summary = `动作：${tool.action || 'rotate'}`;
+  if (tool.action === 'rotate') summary = `将绕 ${(p.axis || 'y').toUpperCase()} 轴平滑旋转 ${p.deg ?? 90}°`;
+  else if (tool.action === 'face_color') summary = `点击某个面后仅将该面设为 ${p.color || '#00f5a0'}`;
+  else if (tool.action === 'ring_array') summary = `围绕目标生成 ${p.count ?? 6} 个（半径 ${p.radius ?? 4}）的 ${p.polyType || '同款'} 造型`;
+  else if (tool.action === 'grid_matrix') summary = `生成 ${p.rows ?? 3}×${p.cols ?? 3} 网格阵列（间距 ${p.spacing ?? 2.2}）`;
+  else if (tool.action === 'spiral_tower') summary = `生成 ${p.levels ?? 6} 层螺旋升柱（每层转 ${p.stepDeg ?? 30}°）`;
+  else if (tool.action === 'beacon_combo') summary = `生成 ${p.towerHeight ?? 4} 层中心塔 + ${p.ringCount ?? 6} 个环阵`;
+
+  box.innerHTML = `
+    <div class="r-info">目标地图：${esc(doc.title)}（${(doc.items || []).length} 个物体）</div>
+    <div class="r-ok">工具：${esc(tool.name)}</div>
+    <div>${esc(summary)}</div>
+    <div style="color:var(--muted);">后续链路步数：${Array.isArray(tool.pipeline) ? tool.pipeline.length : 0}</div>
+  `;
+}
+
+function exportAllBundle() {
+  const payload = { exportedAt: new Date().toISOString(), maps, activeId, customTools: tools };
+  const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' });
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = 'nexus_bundle_backup.json';
+  a.click();
+  setStatus('已导出全地图 + 工作区工具备份');
+}
+
+function importBundle(ev) {
+  const file = ev.target.files?.[0];
+  if (!file) return;
+  const reader = new FileReader();
+  reader.onload = () => {
+    try {
+      const data = JSON.parse(String(reader.result || '{}'));
+      if (Array.isArray(data.maps) && data.maps.length) {
+        maps = data.maps;
+        activeId = data.activeId && maps.some(m => m.id === data.activeId) ? data.activeId : maps[0].id;
+        saveMaps();
+      }
+      if (Array.isArray(data.customTools)) {
+        localStorage.setItem(TOOLS_KEY, JSON.stringify(data.customTools));
+      }
+      loadMaps(false);
+      loadTools(false);
+      setStatus(`已导入备份文件「${file.name}」`);
+    } catch {
+      setStatus('备份文件解析失败，请确认是合法 JSON');
+    }
+    ev.target.value = '';
+  };
+  reader.readAsText(file);
+}
+
+renderBlueprints();
+loadMaps(false);
+loadTools(false);
+</script>
+</body>
+</html>
