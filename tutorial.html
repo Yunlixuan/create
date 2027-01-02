@@ -1,0 +1,432 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>NEXUS OS // 完整应用教程</title>
+<style>
+  :root {
+    --bg: #04070e;
+    --panel: rgba(8, 15, 28, 0.92);
+    --card: rgba(15, 26, 46, 0.9);
+    --cyan: #00f0ff;
+    --emerald: #00f5a0;
+    --purple: #9d4edd;
+    --amber: #ffb703;
+    --rose: #ff4d6d;
+    --text: #e8f2ff;
+    --muted: #8aa0bc;
+    --border: rgba(0, 240, 255, 0.24);
+    --mono: 'JetBrains Mono', 'Fira Code', 'Consolas', monospace;
+    --sans: 'Inter', -apple-system, BlinkMacSystemFont, 'PingFang SC', 'Microsoft YaHei', sans-serif;
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    background:
+      radial-gradient(circle at 12% 10%, rgba(0, 240, 255, 0.13), transparent 36%),
+      radial-gradient(circle at 88% 18%, rgba(157, 78, 221, 0.12), transparent 38%),
+      radial-gradient(circle at 50% 92%, rgba(0, 245, 160, 0.09), transparent 42%),
+      var(--bg);
+    color: var(--text);
+    font-family: var(--sans);
+    min-height: 100dvh;
+    padding: 12px;
+    line-height: 1.55;
+  }
+
+  .wrap { max-width: 1280px; margin: 0 auto; display: flex; flex-direction: column; gap: 12px; }
+
+  .topbar {
+    background: var(--panel);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 9px 12px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    flex-wrap: wrap;
+    backdrop-filter: blur(12px);
+    position: sticky;
+    top: 8px;
+    z-index: 30;
+  }
+  .group { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+  .nav-link {
+    padding: 5px 9px;
+    border-radius: 7px;
+    font-family: var(--mono);
+    font-size: 0.68rem;
+    text-decoration: none;
+    border: 1px solid rgba(0, 240, 255, 0.3);
+    color: var(--cyan);
+    background: rgba(0, 240, 255, 0.08);
+    transition: 0.15s;
+  }
+  .nav-link:hover { background: rgba(0, 240, 255, 0.18); }
+  .title-txt {
+    font-family: var(--mono);
+    font-size: 0.78rem;
+    font-weight: 700;
+    color: #fff;
+    margin-left: 4px;
+  }
+
+  .hero {
+    background: var(--panel);
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    padding: 16px;
+    display: grid;
+    grid-template-columns: 1.45fr 1fr;
+    gap: 14px;
+    backdrop-filter: blur(12px);
+  }
+  @media (max-width: 920px) { .hero { grid-template-columns: 1fr; } }
+
+  .tag-pill {
+    display: inline-block;
+    font-family: var(--mono);
+    font-size: 0.66rem;
+    color: var(--emerald);
+    background: rgba(0, 245, 160, 0.1);
+    border: 1px solid rgba(0, 245, 160, 0.32);
+    border-radius: 999px;
+    padding: 3px 9px;
+    margin-bottom: 8px;
+  }
+  .hero h1 { font-size: 1.25rem; color: #fff; margin-bottom: 6px; }
+  .hero p { font-size: 0.82rem; color: var(--muted); }
+
+  .quick-map {
+    background: var(--card);
+    border: 1px solid rgba(255, 255, 255, 0.1);
+    border-radius: 10px;
+    padding: 10px 12px;
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    font-family: var(--mono);
+    font-size: 0.7rem;
+  }
+  .qm-row { display: flex; justify-content: space-between; gap: 8px; padding: 3px 0; border-bottom: 1px dashed rgba(255,255,255,0.08); }
+  .qm-row:last-child { border-bottom: none; }
+  .qm-key { color: var(--cyan); }
+  .qm-val { color: var(--text); text-align: right; }
+
+  .chip-bar { display: flex; gap: 6px; flex-wrap: wrap; }
+  .chip {
+    padding: 5px 10px;
+    border-radius: 7px;
+    border: 1px solid rgba(255, 255, 255, 0.14);
+    background: rgba(255, 255, 255, 0.05);
+    color: var(--text);
+    font-family: var(--mono);
+    font-size: 0.68rem;
+    cursor: pointer;
+    text-decoration: none;
+  }
+  .chip:hover, .chip.active {
+    border-color: var(--cyan);
+    background: rgba(0, 240, 255, 0.15);
+    color: var(--cyan);
+  }
+
+  .sec-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 12px; }
+  @media (max-width: 980px) { .sec-grid { grid-template-columns: 1fr; } }
+
+  .zone-card {
+    background: var(--panel);
+    border: 1px solid rgba(255, 255, 255, 0.11);
+    border-radius: 12px;
+    overflow: hidden;
+    display: flex;
+    flex-direction: column;
+    backdrop-filter: blur(12px);
+  }
+  .z-head {
+    padding: 9px 12px;
+    background: rgba(0, 240, 255, 0.05);
+    border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 8px;
+  }
+  .z-title { font-family: var(--mono); font-size: 0.78rem; font-weight: 700; color: var(--cyan); }
+  .z-badge {
+    font-family: var(--mono);
+    font-size: 0.62rem;
+    padding: 2px 7px;
+    border-radius: 5px;
+    background: rgba(0, 245, 160, 0.14);
+    color: var(--emerald);
+  }
+  .z-body { padding: 12px; display: flex; flex-direction: column; gap: 9px; font-size: 0.78rem; }
+
+  .tldr {
+    background: rgba(0, 240, 255, 0.07);
+    border-left: 3px solid var(--cyan);
+    padding: 7px 10px;
+    border-radius: 0 7px 7px 0;
+    color: #fff;
+    font-size: 0.76rem;
+  }
+
+  .step-list { list-style: none; display: flex; flex-direction: column; gap: 5px; }
+  .step-list li {
+    background: var(--card);
+    border: 1px solid rgba(255, 255, 255, 0.08);
+    border-radius: 7px;
+    padding: 6px 9px;
+    font-size: 0.74rem;
+    color: var(--text);
+  }
+  .step-list strong { color: var(--emerald); font-family: var(--mono); margin-right: 4px; }
+
+  .feat-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 6px; }
+  @media (max-width: 560px) { .feat-grid { grid-template-columns: 1fr; } }
+  .feat-box {
+    background: rgba(4, 9, 18, 0.78);
+    border: 1px solid rgba(255, 255, 255, 0.08);
+    border-radius: 7px;
+    padding: 7px 8px;
+    font-size: 0.71rem;
+  }
+  .feat-box b { display: block; color: #fff; font-family: var(--mono); font-size: 0.69rem; margin-bottom: 2px; }
+  .feat-box span { color: var(--muted); }
+
+  .tip-box {
+    background: rgba(255, 183, 3, 0.08);
+    border: 1px solid rgba(255, 183, 3, 0.28);
+    border-radius: 8px;
+    padding: 8px 10px;
+    font-size: 0.72rem;
+    color: #ffe299;
+  }
+
+  .table-wrap {
+    background: var(--panel);
+    border: 1px solid rgba(255, 255, 255, 0.11);
+    border-radius: 12px;
+    padding: 12px;
+    overflow-x: auto;
+  }
+  .sec-sub { font-family: var(--mono); font-size: 0.78rem; color: var(--cyan); margin-bottom: 8px; }
+  table { width: 100%; border-collapse: collapse; font-size: 0.72rem; min-width: 640px; }
+  th, td {
+    padding: 7px 9px;
+    border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+    text-align: left;
+  }
+  th { font-family: var(--mono); color: var(--emerald); background: rgba(255, 255, 255, 0.03); }
+  td { color: var(--text); }
+  .code-k { font-family: var(--mono); color: var(--cyan); }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header class="topbar">
+    <div class="group">
+      <a href="./index.html" class="nav-link">← 总站</a>
+      <a href="./core_3d.html" class="nav-link" style="border-color:rgba(0,245,160,0.45); color:var(--emerald);">核心区</a>
+      <a href="./workspace.html" class="nav-link" style="border-color:rgba(157,78,221,0.45); color:#e0c3fc;">工作区</a>
+      <a href="./blueprint.html" class="nav-link">蓝图体检</a>
+      <a href="./snapshot.html" class="nav-link" style="border-color:rgba(255,183,3,0.45); color:var(--amber);">快照导出</a>
+      <span class="title-txt">MANUAL // 第五部分 · 零基础全区室应用教程</span>
+    </div>
+    <div class="group">
+      <button class="chip active" onclick="filterZone('all', this)">全部区室</button>
+      <button class="chip" onclick="filterZone('core', this)">核心区</button>
+      <button class="chip" onclick="filterZone('work', this)">工作区</button>
+      <button class="chip" onclick="filterZone('blue', this)">蓝图体检</button>
+      <button class="chip" onclick="filterZone('snap', this)">快照导出</button>
+    </div>
+  </header>
+
+  <section class="hero">
+    <div>
+      <div class="tag-pill">ZERO-GUESS GUIDE · 傻瓜式全流程说明书</div>
+      <h1>把“捏方块、做工具、查毛病、存备份”拆成四个小房间</h1>
+      <p>
+        不用背复杂术语。整个系统就像一间模块化工作室：<strong>核心区</strong>负责摆模型与调细节，<strong>工作区</strong>负责做“一键批量动作”的工具，<strong>蓝图体检</strong>负责导入现成模板和给地图做健康检查，<strong>快照导出</strong>负责留底档、对比变化与导出 JSON。
+      </p>
+      <div class="chip-bar" style="margin-top:10px;">
+        <a href="./core_3d.html" class="chip" style="border-color:var(--emerald); color:var(--emerald);">立即前往核心区 →</a>
+        <a href="./workspace.html" class="chip" style="border-color:#c77dff; color:#e0c3fc;">立即前往工作区 →</a>
+        <a href="./blueprint.html" class="chip" style="border-color:var(--cyan); color:var(--cyan);">立即前往蓝图体检 →</a>
+        <a href="./snapshot.html" class="chip" style="border-color:var(--amber); color:var(--amber);">立即前往快照导出 →</a>
+      </div>
+    </div>
+
+    <div class="quick-map">
+      <div style="color:var(--emerald); font-weight:700;">30 秒搞懂各区室分工</div>
+      <div class="qm-row"><span class="qm-key">00 总站</span><span class="qm-val">看全局状态，一键跳进任意房间</span></div>
+      <div class="qm-row"><span class="qm-key">01 核心部署区</span><span class="qm-val">建物体、拖位置、旋转、涂单面、磁吸与去重叠</span></div>
+      <div class="qm-row"><span class="qm-key">02 工具工作区</span><span class="qm-val">定制旋转/涂面/阵列/组合链路工具并保存</span></div>
+      <div class="qm-row"><span class="qm-key">03 蓝图体检场</span><span class="qm-val">导入蓝图模板、智能查浮空/越界/过近并修复</span></div>
+      <div class="qm-row"><span class="qm-key">04 快照导出台</span><span class="qm-val">存快照、改备注、做差异对比、导入导出 JSON</span></div>
+    </div>
+  </section>
+
+  <div class="sec-grid">
+    <!-- 核心部署区 -->
+    <article class="zone-card" data-zone="core">
+      <div class="z-head">
+        <span class="z-title">01 // 核心部署区（core_3d.html）</span>
+        <span class="z-badge">主操作台</span>
+      </div>
+      <div class="z-body">
+        <div class="tldr"><strong>一句话总结：</strong>在这里放模型、挪位置、调大小、改颜色、旋转和用工具，所有改动会自动存进浏览器本地。</div>
+
+        <ul class="step-list">
+          <li><strong>第 1 步：</strong>点左侧「新建多面体与高精弧圆」里的按钮（立方体、圆/圆柱、弧形拱、圆环体等），把零件放进场景。</li>
+          <li><strong>第 2 步：</strong>拖空白处旋转视角；拖模型本体移动位置；点右侧「共享工具」里的工具后，再去点画布里的模型就能触发效果。</li>
+          <li><strong>第 3 步：</strong>展开左侧「▸ 选中物体参数」，可微调名称、整体大小、高度、XYZ 缩放、XYZ 坐标、旋转角度、整体色或单个面颜色。</li>
+        </ul>
+
+        <div class="feat-grid">
+          <div class="feat-box"><b>磁吸模式（紧贴 / 半格 / 关）</b><span>靠拢其他物体时自动吸附边缘；半格模式会留出 0.5 单位间隔。</span></div>
+          <div class="feat-box"><b>锁定拖动平面（XZ / XY / YZ）</b><span>控制拖动时是在地面走、垂直往上抬，还是沿另一个平面移动。</span></div>
+          <div class="feat-box"><b>去重叠 / 复原重叠</b><span>两个模型撞在一起时点「去重叠」可按边界裁剪；不想剪了点「复原重叠」。</span></div>
+          <div class="feat-box"><b>刷面色 & 密码锁</b><span>开启「刷面色」后点哪个面就涂哪个面；点「未锁定」可设密码防误改。</span></div>
+        </div>
+
+        <div class="tip-box">小提示：如果画面上某个按钮点不动，先看顶部是不是显示「🔒 已锁定」，解锁后才能修改。</div>
+      </div>
+    </article>
+
+    <!-- 工具工作区 -->
+    <article class="zone-card" data-zone="work">
+      <div class="z-head">
+        <span class="z-title">02 // 工具工作区（workspace.html）</span>
+        <span class="z-badge" style="background:rgba(157,78,221,0.22); color:#e0c3fc;">工具工厂</span>
+      </div>
+      <div class="z-body">
+        <div class="tldr"><strong>一句话总结：</strong>把重复要做的动作打包成“自定义工具”，存好后核心区和蓝图体检场都能直接用。</div>
+
+        <ul class="step-list">
+          <li><strong>第 1 步：</strong>在左侧选一个工具模板（如环形阵列、网格矩阵、螺旋塔楼、灯塔组合、单面涂色、旋转等），或直接填参数。</li>
+          <li><strong>第 2 步：</strong>给工具起个好记的名字，调好数量、半径、层数、角度、颜色等参数；需要连环动作时可添加「后续组合链路」。</li>
+          <li><strong>第 3 步：</strong>点「保存为共享工具」，回到核心区点右上角「↻ 同步」就能看到并使用。</li>
+        </ul>
+
+        <div class="feat-grid">
+          <div class="feat-box"><b>批量阵列类</b><span>适合一键摆一圈柱子、铺一块地砖矩阵或盖螺旋塔。</span></div>
+          <div class="feat-box"><b>单步动作类</b><span>适合点一下转固定角度、往上叠几层，或给点击的面刷指定颜色。</span></div>
+          <div class="feat-box"><b>后续组合链路</b><span>先执行主动作，再按顺序追加下一步，实现“一击多步”。</span></div>
+          <div class="feat-box"><b>导入 / 导出工具库</b><span>可以把做好的工具包导出成 JSON 分享，或导入别人做的工具。</span></div>
+        </div>
+
+        <div class="tip-box">小提示：阵列类工具生成物体较多时，建议先在小范围试一次参数，满意后再调大数量。</div>
+      </div>
+    </article>
+
+    <!-- 蓝图体检场 -->
+    <article class="zone-card" data-zone="blue">
+      <div class="z-head">
+        <span class="z-title">03 // 蓝图体检场（blueprint.html）</span>
+        <span class="z-badge">模板 & 体检</span>
+      </div>
+      <div class="z-body">
+        <div class="tldr"><strong>一句话总结：</strong>不想从零搭可以从这里导入现成蓝图；地图乱了或怀疑有毛病，可以在这里扫描并一键修复。</div>
+
+        <ul class="step-list">
+          <li><strong>第 1 步（导入）：</strong>左侧选「新建独立新地图后导入（推荐）」和名称，点蓝图卡片的「执行导入」生成样板图。</li>
+          <li><strong>第 2 步（体检）：</strong>中间选好要检查的地图，看统计卡片与体检报告，分辨出真异常和正常叠层。</li>
+          <li><strong>第 3 步（修复）：</strong>点「智能修复浮空/越界」或「一键错开重叠/过近」，完成后点「在核心区打开此图」。</li>
+        </ul>
+
+        <div class="feat-grid">
+          <div class="feat-box"><b>智能区分叠层与浮空</b><span>下方有支撑物的楼层/塔楼构件不会误报悬空，只抓真正无支撑浮空。</span></div>
+          <div class="feat-box"><b>弧形/圆类细节检查</b><span>会留意过小尺寸、越界单面色索引以及贴近/重叠物体组。</span></div>
+          <div class="feat-box"><b>共享工具沙盒预览</b><span>右侧挑一张地图和一把工具，先看文字推演说明再决定去核心区实操。</span></div>
+          <div class="feat-box"><b>防误覆盖保护</b><span>默认新建独立地图导入，不会把你辛辛苦苦画的原图顶掉。</span></div>
+        </div>
+
+        <div class="tip-box">小提示：如果地图已锁定，直接覆盖导入或修复会被拦截，改用“新建独立地图”更安全。</div>
+      </div>
+    </article>
+
+    <!-- 快照导出台 -->
+    <article class="zone-card" data-zone="snap">
+      <div class="z-head">
+        <span class="z-title">04 // 快照导出台（snapshot.html）</span>
+        <span class="z-badge" style="background:rgba(255,183,3,0.18); color:var(--amber);">存档 & 迁移</span>
+      </div>
+      <div class="z-body">
+        <div class="tldr"><strong>一句话总结：</strong>像游戏存档一样随时拍一张“快照”，改崩了随时还原，也能把地图和工具打包导出来发给别人或换设备。</div>
+
+        <ul class="step-list">
+          <li><strong>第 1 步（存快照）：</strong>左侧选好源地图，写一句备注（如“改灯前”），点「+ 保存当前地图快照」。</li>
+          <li><strong>第 2 步（查差异/还原）：</strong>右侧挑一条快照，可点「对比差异」看和当前地图差了啥，或点「还原快照」恢复。</li>
+          <li><strong>第 3 步（导出/导入）：</strong>点「导出此地图 JSON」导单图，或点顶栏「导出全量 JSON」打包地图、快照与工具。</li>
+        </ul>
+
+        <div class="feat-grid">
+          <div class="feat-box"><b>还原方式可选</b><span>顶部下拉框可选择「新建独立地图后还原」或「覆盖指定地图」。</span></div>
+          <div class="feat-box"><b>快照差异对比</b><span>对比物体数量差、快照独有名称与当前新增名称，改了哪一步心里有数。</span></div>
+          <div class="feat-box"><b>复制与单条导出</b><span>重要快照可以先「复制」一份留底，或单独导出一份 `.json` 文件。</span></div>
+          <div class="feat-box"><b>筛选与一键清空</b><span>快照多了可用关键字搜索过滤；不需要时也可一键清空。</span></div>
+        </div>
+
+        <div class="tip-box">小提示：换浏览器或清理缓存前，记得点一次「导出全量 JSON」把备份文件存到电脑/手机里。</div>
+      </div>
+    </article>
+  </div>
+
+  <section class="table-wrap">
+    <div class="sec-sub">快捷操作与常见疑问对照表</div>
+    <table>
+      <thead>
+        <tr>
+          <th style="width:22%;">你想做的事</th>
+          <th style="width:22%;">去哪个区室</th>
+          <th style="width:56%;">最省事的做法</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td>随便搭个场景玩玩</td>
+          <td><span class="code-k">核心部署区</span></td>
+          <td>点左侧造型按钮加物体 → 拖空白处转视角 → 拖物体移动 → 选右侧工具点物体触发效果。</td>
+        </tr>
+        <tr>
+          <td>批量生成一圈/一排/一塔</td>
+          <td><span class="code-k">工具工作区</span> → <span class="code-k">核心部署区</span></td>
+          <td>先在工作区选阵列/组合模板调好参数并保存，再回核心区点「↻ 同步」，选中工具点模型即可。</td>
+        </tr>
+        <tr>
+          <td>物体吸在一起总差半格或贴死</td>
+          <td><span class="code-k">核心部署区</span></td>
+          <td>点顶栏「磁吸」按钮切换「紧贴」或「半格」；若已穿模重叠，选中物体点「去重叠」。</td>
+        </tr>
+        <tr>
+          <td>怕改坏当前作品</td>
+          <td><span class="code-k">快照导出台</span> / <span class="code-k">核心区锁</span></td>
+          <td>先存一条快照，或在核心区点「未锁定」设密码锁定；导入蓝图或还原时优先选“新建独立地图”。</td>
+        </tr>
+        <tr>
+          <td>把作品带走或发给别人</td>
+          <td><span class="code-k">快照导出台</span> / <span class="code-k">蓝图体检场</span></td>
+          <td>单张图用「导出此地图 JSON」；整套地图+快照+自定义工具用「导出全量 JSON」。</td>
+        </tr>
+      </tbody>
+    </table>
+  </section>
+</div>
+
+<script>
+function filterZone(zone, btn) {
+  document.querySelectorAll('.chip-bar .chip, .topbar .chip').forEach(el => {
+    if (el.tagName === 'BUTTON') el.classList.remove('active');
+  });
+  if (btn) btn.classList.add('active');
+  document.querySelectorAll('.zone-card').forEach(card => {
+    card.style.display = (zone === 'all' || card.dataset.zone === zone) ? '' : 'none';
+  });
+}
+</script>
+</body>
+</html>
